@@ -557,9 +557,7 @@ class VoiceDraftListMerger {
       barcode: draft.barcode,
       category: draft.category,
       isPurchased: draft.isPurchased,
-      priceHistory: draft.unitPrice > 0
-          ? [PriceHistoryEntry(price: draft.unitPrice, recordedAt: recordedAt)]
-          : const <PriceHistoryEntry>[],
+      priceHistory: const <PriceHistoryEntry>[],
     );
   }
 
@@ -571,21 +569,13 @@ class VoiceDraftListMerger {
     final resolvedPrice = draft.unitPrice > 0
         ? draft.unitPrice
         : existing.unitPrice;
-    final history = [...existing.priceHistory];
-    if (resolvedPrice > 0 &&
-        (history.isEmpty ||
-            (history.last.price - resolvedPrice).abs() > 0.0001)) {
-      history.add(
-        PriceHistoryEntry(price: resolvedPrice, recordedAt: recordedAt),
-      );
-    }
     return existing.copyWith(
       name: draft.name,
       quantity: existing.quantity + max(1, draft.quantity),
       unitPrice: resolvedPrice,
       barcode: draft.barcode,
       category: draft.category,
-      priceHistory: history,
+      priceHistory: existing.priceHistory,
     );
   }
 }

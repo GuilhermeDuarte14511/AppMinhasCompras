@@ -24,10 +24,6 @@ class _DeleteItemDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    final destructive = dark
-        ? const Color(0xFFF4B0A4)
-        : const Color(0xFFA44438);
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
     );
@@ -37,10 +33,8 @@ class _DeleteItemDialog extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: dark ? colors.outlineVariant : const Color(0xFFE6E2D8),
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
@@ -94,10 +88,8 @@ class _DeleteItemDialog extends StatelessWidget {
                   FilledButton(
                     onPressed: () => Navigator.pop(context, true),
                     style: FilledButton.styleFrom(
-                      backgroundColor: destructive,
-                      foregroundColor: dark
-                          ? const Color(0xFF39120C)
-                          : Colors.white,
+                      backgroundColor: colors.error,
+                      foregroundColor: colors.onError,
                       minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       shape: buttonShape,

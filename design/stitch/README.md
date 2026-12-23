@@ -79,3 +79,11 @@ As imagens abaixo são as versões auditadas dos 60 layouts. O Stitch mantém ve
 - Produtos, preços e pessoas mostrados nas capturas são exemplos visuais; não são conteúdo salvo.
 - O projeto Flutter tem mudanças locais anteriores a este redesign, que foram preservadas.
 
+
+## Orçamento unificado
+
+Referência [61 — orçamento e múltiplos cartões](../telas/61-orcamento-unificado/index.html): projects/15729736264095734439/screens/82cba3c04fce4b0a89af201b50cc311d. Contrato funcional e mapeamento Flutter no README da mesma pasta.
+
+## Ícone do app
+
+[62 — Ícone launcher](../telas/62-icone-launcher/index.html): projects/15729736264095734439/screens/796e61f8aa594cd4b47bbfe1264fbcd5. SVG extraído e aplicado nos assets Android/iOS/Web.

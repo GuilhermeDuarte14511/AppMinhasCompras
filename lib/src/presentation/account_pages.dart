@@ -177,6 +177,9 @@ class AppOptionsPage extends StatefulWidget {
     this.onSignOut,
     this.onProfileUpdated,
     this.onReplayOnboarding,
+    this.rootTab = false,
+    this.onOpenTrash,
+    this.onOpenHistory,
     this.showCloudSyncStatus = false,
     this.hasInternetConnection = true,
     this.hasPendingCloudSync = false,
@@ -190,6 +193,9 @@ class AppOptionsPage extends StatefulWidget {
     this.pantryRecords = 0,
   });
 
+  final bool rootTab;
+  final VoidCallback? onOpenTrash;
+  final VoidCallback? onOpenHistory;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final bool autoImportOwnedSharedCatalogs;
@@ -309,6 +315,40 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
     if (signOut == null || _isSigningOut) {
       return;
     }
+    final hasPending = widget.hasPendingCloudSync;
+    final pendingCount = widget.pendingSyncRecords;
+    final message = hasPending
+        ? (pendingCount > 0
+              ? 'Existem $pendingCount registros locais pendentes de sincronização. Se você sair agora antes de sincronizar, essas alterações poderão ser perdidas.'
+              : 'Existem alterações locais pendentes de sincronização. Se você sair agora antes de sincronizar, essas alterações poderão ser perdidas.')
+        : 'Tem certeza de que deseja sair da sua conta neste aparelho?';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Sair da conta'),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Sair da conta'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
     setState(() {
       _isSigningOut = true;
     });
@@ -324,16 +364,20 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
   }
 
   Future<void> _openSyncDiagnostics() async {
-    final snapshot = widget.syncDiagnostics;
     final onSyncNow = widget.onSyncNow;
+    var snapshot = widget.syncDiagnostics;
+    if (snapshot == null && widget.onRefreshSyncDiagnostics != null) {
+      snapshot = await widget.onRefreshSyncDiagnostics!();
+    }
     if (snapshot == null || onSyncNow == null) {
       return;
     }
+    if (!mounted) return;
     await Navigator.push<void>(
       context,
       buildAppPageRoute(
         builder: (_) => SyncDiagnosticsPage(
-          snapshot: snapshot,
+          snapshot: snapshot!,
           onSyncNow: onSyncNow,
           onRefreshSnapshot: widget.onRefreshSyncDiagnostics,
         ),
@@ -534,9 +578,10 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
           ];
           return Scaffold(
             appBar: AppBar(
+              automaticallyImplyLeading: !widget.rootTab,
               centerTitle: true,
               title: Text(
-                'Opções',
+                widget.rootTab ? 'Mais' : 'Opções',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontFamily: 'MercadoNewsreader',
                   fontSize: 24,
@@ -560,14 +605,16 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                     children: [
                       Text(
-                        'Ajustes do app',
+                        widget.rootTab ? 'Mais opções' : 'Ajustes do app',
                         style: Theme.of(
                           context,
                         ).textTheme.titleLarge?.copyWith(fontSize: 30),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Gerenciamento da sua conta, sincronização e preferências visuais.',
+                        widget.rootTab
+                            ? 'Conta, sincronização, organização e preferências.'
+                            : 'Gerenciamento da sua conta, sincronização e preferências visuais.',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -587,7 +634,7 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
                         if (widget.onSignOut != null)
                           _option(
                             context,
-                            title: _isSigningOut ? 'Saindo...' : 'Deslogar',
+                            title: _isSigningOut ? 'Saindo...' : 'Sair da conta',
                             onTap: _isSigningOut ? null : _requestSignOut,
                             icon: Icons.logout,
                             destructive: true,
@@ -680,6 +727,28 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
                           ),
                         ),
                       ]),
+                      if (widget.onOpenTrash != null ||
+                          widget.onOpenHistory != null)
+                        _section(context, 'Organização', [
+                          if (widget.onOpenTrash != null)
+                            _option(
+                              context,
+                              title: 'Lixeira de listas',
+                              subtitle:
+                                  'Recuperar ou excluir listas arquivadas',
+                              icon: Icons.delete_outline_rounded,
+                              onTap: widget.onOpenTrash,
+                            ),
+                          if (widget.onOpenHistory != null)
+                            _option(
+                              context,
+                              title: 'Histórico de compras',
+                              subtitle:
+                                  'Consultar compras de meses anteriores',
+                              icon: Icons.history_rounded,
+                              onTap: widget.onOpenHistory,
+                            ),
+                        ]),
                       _section(context, 'Dados', [
                         if (widget.showCloudSyncStatus) ...[
                           const SizedBox(height: 12),
@@ -698,7 +767,10 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
                           ),
                         ] else
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
                             child: Text(
                               'Sincronização em nuvem indisponível no momento.',
                               style: Theme.of(context).textTheme.bodySmall
@@ -747,12 +819,14 @@ class _AppOptionsPageState extends State<AppOptionsPage> {
                       _section(context, 'Ajuda', [
                         _option(
                           context,
-                          title: 'Rever Onboarding',
+                          title: 'Ver tutorial inicial',
                           icon: Icons.replay,
                           onTap: widget.onReplayOnboarding == null
                               ? null
                               : () {
-                                  Navigator.of(context).pop();
+                                  if (!widget.rootTab) {
+                                    Navigator.of(context).pop();
+                                  }
                                   widget.onReplayOnboarding?.call();
                                 },
                         ),

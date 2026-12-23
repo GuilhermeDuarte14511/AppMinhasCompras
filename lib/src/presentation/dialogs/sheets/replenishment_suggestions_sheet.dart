@@ -91,16 +91,10 @@ class _ReplenishmentSuggestionsSheetState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconButton(
-                      tooltip: 'Fechar reposição',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
-                    ),
-                    const SizedBox(width: 4),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 7),
@@ -121,6 +115,12 @@ class _ReplenishmentSuggestionsSheetState
                           ],
                         ),
                       ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Fechar reposição',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),

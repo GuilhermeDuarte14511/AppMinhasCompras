@@ -35,8 +35,8 @@ void main() {
     expect(find.text('Ouvindo… toque para parar'), findsOneWidget);
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Analisar itens'),
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Analisar itens'),
           )
           .onPressed,
       isNull,
@@ -51,8 +51,8 @@ void main() {
     expect(voice.stops, 1);
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Analisar itens'),
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Analisar itens'),
           )
           .onPressed,
       isNotNull,
@@ -70,8 +70,8 @@ void main() {
       expect(find.text('Preparando microfone…'), findsOneWidget);
       expect(
         tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Analisar itens'),
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Analisar itens'),
             )
             .onPressed,
         isNull,
@@ -151,7 +151,7 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
         isTrue,
       );
-      final action = find.widgetWithText(OutlinedButton, 'Analisar itens');
+      final action = find.widgetWithText(FilledButton, 'Analisar itens');
       expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
       expect(tester.getBottomRight(action).dy, lessThanOrEqualTo(358));
       await expectLater(

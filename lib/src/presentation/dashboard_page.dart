@@ -18,17 +18,17 @@ import 'account_pages.dart';
 import 'catalog_products_page.dart';
 import 'dialogs_and_sheets.dart';
 import 'dashboard/dashboard_content.dart';
+import 'app_navigation_shell.dart';
 import 'dashboard/dashboard_icons.dart';
 import 'my_lists_page.dart';
 import 'pantry_page.dart';
 import 'purchase_history_page.dart';
 import 'shared_lists_pages.dart';
 import 'shopping_list_editor_page.dart';
+import 'trash_lists_page.dart';
 import 'utils/app_modal.dart';
 import 'utils/app_page_route.dart';
 import 'utils/app_toast.dart';
-
-enum _DashboardMenuAction { options, catalog, pantry, signOut }
 
 String _capitalizeText(String value) {
   if (value.isEmpty) {
@@ -182,6 +182,17 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  int _selectedTab = 0;
+  final _visitedTabs = <int>{0};
+
+  void _selectTab(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _selectedTab = index;
+      _visitedTabs.add(index);
+    });
+  }
+
   bool _handledCreateListShortcut = false;
   bool _isSigningOut = false;
   List<SharedShoppingListSummary> _lastSharedLists =
@@ -375,22 +386,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _openMyLists() async {
-    final sharedRepository = widget.sharedListsRepository;
-    final currentUserUid = sharedRepository == null
-        ? null
-        : FirebaseAuth.instance.currentUser?.uid;
-    await Navigator.push<void>(
-      context,
-      buildAppPageRoute(
-        builder: (_) => MyListsPage(
-          store: widget.store,
-          backupService: widget.backupService,
-          sharedListsRepository: sharedRepository,
-          currentUserUid: currentUserUid,
-          voiceRecognitionService: widget.voiceRecognitionService,
-        ),
-      ),
-    );
+    _selectTab(1);
   }
 
   Future<void> _openPurchaseHistory() async {
@@ -406,43 +402,44 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _openOptions() async {
-    final syncDiagnostics = await _buildSyncDiagnosticsSnapshot();
-    if (!mounted) {
-      return;
-    }
-    await Navigator.push<void>(
-      context,
-      buildAppPageRoute(
-        builder: (_) => AppOptionsPage(
-          themeMode: widget.themeMode,
-          onThemeModeChanged: widget.onThemeModeChanged,
-          autoImportOwnedSharedCatalogs:
-              widget.store.autoImportOwnedSharedCatalogs,
-          onAutoImportOwnedSharedCatalogsChanged: (enabled) {
-            unawaited(widget.store.setAutoImportOwnedSharedCatalogs(enabled));
-          },
-          userDisplayName: widget.userDisplayName,
-          userEmail: widget.userEmail,
-          userPhotoUrl: widget.userPhotoUrl,
-          onSignOut: _requestSignOut,
-          onProfileUpdated: widget.onProfileUpdated,
-          onReplayOnboarding: widget.onReplayOnboarding,
-          showCloudSyncStatus: widget.showCloudSyncStatus,
-          hasInternetConnection: widget.hasInternetConnection,
-          hasPendingCloudSync: widget.hasPendingCloudSync,
-          isCloudSyncing: widget.isCloudSyncing,
-          lastCloudSyncAt: widget.lastCloudSyncAt,
-          totalSyncRecords: widget.totalSyncRecords,
-          pendingSyncRecords: widget.pendingSyncRecords,
-          listRecords: widget.listRecords,
-          historyRecords: widget.historyRecords,
-          catalogRecords: widget.catalogRecords,
-          pantryRecords: widget.pantryRecords,
-          syncDiagnostics: syncDiagnostics,
-          onSyncNow: widget.onSyncNow,
-          onRefreshSyncDiagnostics: _buildSyncDiagnosticsSnapshot,
-        ),
+    _selectTab(4);
+  }
+
+  Widget _buildMore(BuildContext context) {
+    return AppOptionsPage(
+      rootTab: true,
+      themeMode: widget.themeMode,
+      onThemeModeChanged: widget.onThemeModeChanged,
+      autoImportOwnedSharedCatalogs:
+          widget.store.autoImportOwnedSharedCatalogs,
+      onAutoImportOwnedSharedCatalogsChanged: (enabled) {
+        unawaited(widget.store.setAutoImportOwnedSharedCatalogs(enabled));
+      },
+      userDisplayName: widget.userDisplayName,
+      userEmail: widget.userEmail,
+      userPhotoUrl: widget.userPhotoUrl,
+      onSignOut: _requestSignOut,
+      onProfileUpdated: widget.onProfileUpdated,
+      onReplayOnboarding: widget.onReplayOnboarding,
+      showCloudSyncStatus: widget.showCloudSyncStatus,
+      hasInternetConnection: widget.hasInternetConnection,
+      hasPendingCloudSync: widget.hasPendingCloudSync,
+      isCloudSyncing: widget.isCloudSyncing,
+      lastCloudSyncAt: widget.lastCloudSyncAt,
+      totalSyncRecords: widget.totalSyncRecords,
+      pendingSyncRecords: widget.pendingSyncRecords,
+      listRecords: widget.listRecords,
+      historyRecords: widget.historyRecords,
+      catalogRecords: widget.catalogRecords,
+      pantryRecords: widget.pantryRecords,
+      syncDiagnostics: widget.syncDiagnostics,
+      onSyncNow: widget.onSyncNow,
+      onRefreshSyncDiagnostics: _buildSyncDiagnosticsSnapshot,
+      onOpenTrash: () => Navigator.push<void>(
+        context,
+        buildAppPageRoute(builder: (_) => TrashListsPage(store: widget.store)),
       ),
+      onOpenHistory: _openPurchaseHistory,
     );
   }
 
@@ -496,19 +493,11 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _openCatalog() async {
-    await Navigator.push<void>(
-      context,
-      buildAppPageRoute(
-        builder: (_) => CatalogProductsPage(store: widget.store),
-      ),
-    );
+    _selectTab(2);
   }
 
   Future<void> _openPantry() async {
-    await Navigator.push<void>(
-      context,
-      buildAppPageRoute(builder: (_) => PantryPage(store: widget.store)),
-    );
+    _selectTab(3);
   }
 
   Future<void> _createNewList({
@@ -584,7 +573,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _createBasedOnOld() async {
     final lists = widget.store.listsByCreatedAt;
     if (lists.isEmpty) {
-      _showSnack('Você ainda Não tem listas para usar como base.');
+      _showSnack('Você ainda não tem listas para usar como base.');
       return;
     }
 
@@ -865,7 +854,67 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: dashboardTheme(Theme.of(context)),
+    child: Builder(
+      builder: (context) => AppNavigationShell(
+        selectedIndex: _selectedTab,
+        onSelected: _selectTab,
+        onSettings: _openOptions,
+        statusAction: widget.showCloudSyncStatus
+            ? IconButton(
+                tooltip: widget.isCloudSyncing
+                    ? 'Sincronizando'
+                    : !widget.hasInternetConnection
+                    ? 'Sem internet'
+                    : widget.hasPendingCloudSync
+                    ? 'Alterações pendentes'
+                    : 'Sincronizado',
+                onPressed: _openOptions,
+                icon: Icon(
+                  widget.isCloudSyncing
+                      ? DashboardIcons.sync
+                      : !widget.hasInternetConnection
+                      ? DashboardIcons.offline
+                      : widget.hasPendingCloudSync
+                      ? DashboardIcons.upload
+                      : DashboardIcons.synced,
+                ),
+              )
+            : null,
+        pages: [
+          _buildHome(context),
+          if (_visitedTabs.contains(1))
+            MyListsPage(
+              store: widget.store,
+              backupService: widget.backupService,
+              sharedListsRepository: widget.sharedListsRepository,
+              currentUserUid: widget.sharedListsRepository == null
+                  ? null
+                  : FirebaseAuth.instance.currentUser?.uid,
+              voiceRecognitionService: widget.voiceRecognitionService,
+              rootTab: true,
+            )
+          else
+            const SizedBox.shrink(),
+          if (_visitedTabs.contains(2))
+            CatalogProductsPage(store: widget.store, rootTab: true)
+          else
+            const SizedBox.shrink(),
+          if (_visitedTabs.contains(3))
+            PantryPage(store: widget.store, rootTab: true)
+          else
+            const SizedBox.shrink(),
+          if (_visitedTabs.contains(4))
+            _buildMore(context)
+          else
+            const SizedBox.shrink(),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildHome(BuildContext context) {
     final lists = widget.store.listsByCreatedAt;
     final sharedRepository = widget.sharedListsRepository;
     final authUser = sharedRepository == null
@@ -937,93 +986,55 @@ class _DashboardPageState extends State<DashboardPage> {
       data: theme,
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: const Text(
-              'Minhas Compras',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            titleSpacing: 4,
-            leading: IconButton(
-              tooltip: 'Minhas listas',
-              onPressed: _openMyLists,
-              icon: const Icon(DashboardIcons.book),
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(
-                height: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-            actions: [
-              if (widget.showCloudSyncStatus)
-                IconButton(
-                  tooltip: widget.isCloudSyncing
-                      ? 'Sincronizando'
-                      : !widget.hasInternetConnection
-                      ? 'Sem internet'
-                      : widget.hasPendingCloudSync
-                      ? 'Alterações pendentes'
-                      : 'Sincronizado',
-                  onPressed: _openOptions,
-                  icon: Icon(
-                    widget.isCloudSyncing
-                        ? DashboardIcons.sync
-                        : !widget.hasInternetConnection
-                        ? DashboardIcons.offline
-                        : widget.hasPendingCloudSync
-                        ? DashboardIcons.upload
-                        : DashboardIcons.synced,
+          appBar: MediaQuery.sizeOf(context).width >= 900
+              ? null
+              : AppBar(
+                  title: const Text(
+                    'Minhas Compras',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              PopupMenuButton<_DashboardMenuAction>(
-                tooltip: 'Perfil e ajustes',
-                icon: const Icon(DashboardIcons.profile),
-                onSelected: (action) {
-                  switch (action) {
-                    case _DashboardMenuAction.options:
-                      _openOptions();
-                      return;
-                    case _DashboardMenuAction.catalog:
-                      _openCatalog();
-                      return;
-                    case _DashboardMenuAction.pantry:
-                      _openPantry();
-                      return;
-                    case _DashboardMenuAction.signOut:
-                      unawaited(_requestSignOut());
-                      return;
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: _DashboardMenuAction.options,
-                    child: Text('Opções'),
+                  titleSpacing: 0,
+                  leading: const Padding(
+                    padding: EdgeInsets.only(left: 16),
+                    child: Icon(DashboardIcons.book),
                   ),
-                  const PopupMenuItem(
-                    value: _DashboardMenuAction.catalog,
-                    child: Text('Catálogo de produtos'),
-                  ),
-                  const PopupMenuItem(
-                    value: _DashboardMenuAction.pantry,
-                    child: Text('Despensa'),
-                  ),
-                  if (widget.onSignOut != null)
-                    const PopupMenuItem(
-                      value: _DashboardMenuAction.signOut,
-                      child: Text('Sair'),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
-                ],
-              ),
-            ],
-          ),
+                  ),
+                  actions: [
+                    if (widget.showCloudSyncStatus)
+                      IconButton(
+                        tooltip: widget.isCloudSyncing
+                            ? 'Sincronizando'
+                            : !widget.hasInternetConnection
+                            ? 'Sem internet'
+                            : widget.hasPendingCloudSync
+                            ? 'Alterações pendentes'
+                            : 'Sincronizado',
+                        onPressed: _openOptions,
+                        icon: Icon(
+                          widget.isCloudSyncing
+                              ? DashboardIcons.sync
+                              : !widget.hasInternetConnection
+                              ? DashboardIcons.offline
+                              : widget.hasPendingCloudSync
+                              ? DashboardIcons.upload
+                              : DashboardIcons.synced,
+                        ),
+                      ),
+                  ],
+                ),
 
           body: SafeArea(
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 390),
+                constraints: const BoxConstraints(maxWidth: 1128),
                 child: DashboardContent(
                   lists: lists,
                   catalogCount: widget.store.catalogProducts.length,

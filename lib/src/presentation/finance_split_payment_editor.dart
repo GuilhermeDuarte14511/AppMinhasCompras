@@ -57,7 +57,14 @@ class _FinanceSplitPaymentEditorState extends State<FinanceSplitPaymentEditor> {
       widget.totalCents > 0 &&
       _allocated == widget.totalCents &&
       _rows.every(
-        (row) => _cents(row) > 0 && _cents(row) <= row.source.availableCents,
+        (row) =>
+            _cents(row) > 0 &&
+            widget.sources.any(
+              (source) =>
+                  source.id == row.source.id &&
+                  source.kind == row.source.kind &&
+                  _cents(row) <= source.availableCents,
+            ),
       );
 
   void _notify() => widget.onChanged(
@@ -78,7 +85,29 @@ class _FinanceSplitPaymentEditorState extends State<FinanceSplitPaymentEditor> {
   @override
   void didUpdateWidget(covariant FinanceSplitPaymentEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.totalCents != widget.totalCents) {
+    final sourcesChanged =
+        oldWidget.sources.length != widget.sources.length ||
+        widget.sources.any((source) {
+          final previous = oldWidget.sources
+              .where((old) => old.id == source.id)
+              .firstOrNull;
+          return previous == null ||
+              previous.kind != source.kind ||
+              previous.availableCents != source.availableCents ||
+              previous.name != source.name;
+        });
+    if (sourcesChanged) {
+      for (final row in _rows) {
+        final current = widget.sources
+            .where(
+              (source) =>
+                  source.id == row.source.id && source.kind == row.source.kind,
+            )
+            .firstOrNull;
+        if (current != null) row.source = current;
+      }
+    }
+    if (oldWidget.totalCents != widget.totalCents || sourcesChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _notify();
       });
@@ -211,6 +240,9 @@ class _FinanceSplitPaymentEditorState extends State<FinanceSplitPaymentEditor> {
 
   Widget _buildRow(BuildContext context, int index) {
     final row = _rows[index];
+    final sourceAvailable = widget.sources.any(
+      (source) => source.id == row.source.id && source.kind == row.source.kind,
+    );
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,8 +271,11 @@ class _FinanceSplitPaymentEditorState extends State<FinanceSplitPaymentEditor> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
-          key: ObjectKey(row),
-          initialValue: row.source.id,
+          key: ValueKey(
+            '${identityHashCode(row)}-$sourceAvailable-${row.source.id}',
+          ),
+          initialValue: sourceAvailable ? row.source.id : null,
+          hint: const Text('Selecione outro meio de pagamento'),
           isExpanded: true,
           style: theme.textTheme.bodyMedium,
           decoration: const InputDecoration(labelText: 'Meio de pagamento'),
@@ -276,11 +311,14 @@ class _FinanceSplitPaymentEditorState extends State<FinanceSplitPaymentEditor> {
           inputFormatters: [LengthLimitingTextInputFormatter(18), _formatter],
           decoration: InputDecoration(
             labelText: 'Valor do pagamento ${index + 1}',
-            helperText:
-                '${formatCurrency(row.source.availableCents / 100)} disponível',
+            helperText: !sourceAvailable
+                ? 'Meio de pagamento indisponível.'
+                : '${formatCurrency(row.source.availableCents / 100)} disponível',
             helperMaxLines: 2,
             errorMaxLines: 2,
-            errorText: _cents(row) > row.source.availableCents
+            errorText: !sourceAvailable
+                ? 'Selecione um meio de pagamento disponível.'
+                : _cents(row) > row.source.availableCents
                 ? 'Valor acima do saldo ou limite disponível.'
                 : null,
           ),

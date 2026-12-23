@@ -17,6 +17,9 @@ PageRoute<T> buildAppPageRoute<T>({
     reverseTransitionDuration: reverseDuration,
     pageBuilder: (context, animation, secondaryAnimation) => builder(context),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return child;
+      }
       final sharedAxisAnimation = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutCubic,

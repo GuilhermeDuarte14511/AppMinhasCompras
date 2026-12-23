@@ -19,21 +19,30 @@ class HistoryTotalsRow extends StatelessWidget {
         runSpacing: 12,
         children: [
           for (final entry in [
-            ('TOTAL PLANEJADO', planned),
-            ('TOTAL PAGO', spent),
+            ('Planejado', planned),
+            ('Total pago', spent),
           ])
             SizedBox(
               width: (constraints.maxWidth - 16) / 2,
               child: Column(
-                crossAxisAlignment: entry.$1 == 'TOTAL PAGO'
+                crossAxisAlignment: entry.$1 == 'Total pago'
                     ? CrossAxisAlignment.end
                     : CrossAxisAlignment.start,
                 children: [
-                  Text(entry.$1, style: theme.textTheme.labelSmall),
-                  const SizedBox(height: 4),
+                  Text(
+                    entry.$1,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     formatCurrency(entry.$2),
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
                   ),
                 ],
               ),
@@ -56,27 +65,39 @@ class HistoryMonthHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.only(top: 24),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      margin: const EdgeInsets.only(top: 20, bottom: 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant),
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               Text(
                 formatCountLabel(purchases.length, 'fechamento', 'fechamentos'),
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
-          const Divider(height: 20),
+          Divider(
+            height: 20,
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
           HistoryTotalsRow(
             planned: purchases.fold(0, (sum, p) => sum + p.totalValue),
             spent: purchases.fold(0, (sum, p) => sum + p.spentValue),

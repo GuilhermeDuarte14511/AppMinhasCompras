@@ -27,7 +27,7 @@ class ProductCatalogRepository implements ProductCatalogGateway {
     final loaded = await _storage.loadProducts();
     final normalized = _mergeDuplicatedProducts(
       loaded,
-      collapseLegacyDailyDuplicates: true,
+      collapseLegacyDailyDuplicates: false,
     );
     _products
       ..clear()
@@ -137,6 +137,10 @@ class ProductCatalogRepository implements ProductCatalogGateway {
       usageIncrement: 1,
       incomingHistory: const <PriceHistoryEntry>[],
       updatedAt: now,
+      photo: draft.photo,
+      referencePrices: draft.referencePrices.isEmpty
+          ? null
+          : draft.referencePrices,
     );
 
     if (changed) {
@@ -160,8 +164,10 @@ class ProductCatalogRepository implements ProductCatalogGateway {
       unitPrice: result.unitPrice,
       barcode: result.barcode,
       usageIncrement: 1,
-      incomingHistory: result.priceHistory,
+      incomingHistory: const <PriceHistoryEntry>[],
       updatedAt: now,
+      photo: result.photo,
+      referencePrices: result.referencePrices,
     );
 
     if (changed) {
@@ -182,7 +188,20 @@ class ProductCatalogRepository implements ProductCatalogGateway {
           unitPrice: item.unitPrice,
           barcode: item.barcode,
           usageIncrement: 0,
-          incomingHistory: item.priceHistory,
+          incomingHistory:
+              list.isClosed &&
+                  list.closedAt != null &&
+                  item.isPurchased &&
+                  item.unitPrice > 0
+              ? [
+                  PriceHistoryEntry(
+                    price: item.unitPrice,
+                    recordedAt: list.closedAt!,
+                    purchaseId:
+                        '${list.id}:${list.closedAt!.toUtc().toIso8601String()}:${item.id}',
+                  ),
+                ]
+              : const <PriceHistoryEntry>[],
           updatedAt: list.updatedAt,
         );
         if (didChange) {
@@ -200,9 +219,7 @@ class ProductCatalogRepository implements ProductCatalogGateway {
   Future<void> replaceAllProducts(List<CatalogProduct> products) async {
     _products
       ..clear()
-      ..addAll(
-        _mergeDuplicatedProducts(products, collapseLegacyDailyDuplicates: true),
-      );
+      ..addAll(_mergeDuplicatedProducts(products));
     _rebuildIndexes();
     _loaded = true;
     await _save();
@@ -223,6 +240,8 @@ class ProductCatalogRepository implements ProductCatalogGateway {
     required int usageIncrement,
     required List<PriceHistoryEntry> incomingHistory,
     required DateTime updatedAt,
+    ProductPhoto? photo,
+    List<ProductPriceReference>? referencePrices,
   }) {
     final trimmedName = name.trim();
     final normalizedName = normalizeQuery(trimmedName);
@@ -232,12 +251,7 @@ class ProductCatalogRepository implements ProductCatalogGateway {
 
     final sanitizedBarcode = sanitizeBarcode(barcode);
     final price = unitPrice != null && unitPrice > 0 ? unitPrice : null;
-    var normalizedHistory = _normalizeHistory(incomingHistory);
-    normalizedHistory = _appendPriceChange(
-      normalizedHistory,
-      price: price,
-      recordedAt: updatedAt,
-    );
+    final normalizedHistory = _normalizeHistory(incomingHistory);
 
     final existingIndex = _findExistingIndex(
       normalizedName: normalizedName,
@@ -256,6 +270,8 @@ class ProductCatalogRepository implements ProductCatalogGateway {
           usageCount: max(1, usageIncrement),
           updatedAt: now,
           priceHistory: normalizedHistory,
+          photo: photo,
+          referencePrices: referencePrices ?? const [],
         ),
       );
       _rebuildIndexes();
@@ -268,11 +284,12 @@ class ProductCatalogRepository implements ProductCatalogGateway {
     final mergedHistory = _mergeHistory(
       existing.priceHistory,
       normalizedHistory,
-      fallbackPrice: price,
+      fallbackPrice: null,
       fallbackRecordedAt: updatedAt,
     );
 
-    final resolvedUnitPrice = mergedHistory.isNotEmpty
+    final resolvedUnitPrice =
+        normalizedHistory.isNotEmpty && mergedHistory.isNotEmpty
         ? mergedHistory.last.price
         : (price ?? existing.unitPrice);
 
@@ -289,6 +306,8 @@ class ProductCatalogRepository implements ProductCatalogGateway {
           ? updatedAt
           : existing.updatedAt,
       priceHistory: mergedHistory,
+      photo: photo,
+      referencePrices: referencePrices,
     );
 
     final changed =
@@ -299,8 +318,11 @@ class ProductCatalogRepository implements ProductCatalogGateway {
         updated.usageCount != existing.usageCount ||
         updated.updatedAt != existing.updatedAt ||
         !_sameHistory(updated.priceHistory, existing.priceHistory);
+    final metadataChanged =
+        updated.photo?.url != existing.photo?.url ||
+        !_sameReferences(updated.referencePrices, existing.referencePrices);
 
-    if (!changed) {
+    if (!changed && !metadataChanged) {
       return false;
     }
 
@@ -414,7 +436,7 @@ class ProductCatalogRepository implements ProductCatalogGateway {
       final mergedHistory = _mergeHistory(
         current.priceHistory,
         product.priceHistory,
-        fallbackPrice: product.unitPrice,
+        fallbackPrice: null,
         fallbackRecordedAt: product.updatedAt,
       );
       final merged = current.copyWith(
@@ -428,6 +450,10 @@ class ProductCatalogRepository implements ProductCatalogGateway {
             ? product.updatedAt
             : current.updatedAt,
         priceHistory: mergedHistory,
+        photo: product.photo ?? current.photo,
+        referencePrices: product.referencePrices.isNotEmpty
+            ? product.referencePrices
+            : current.referencePrices,
       );
       mergedByName[normalizedName] = merged;
     }
@@ -443,15 +469,9 @@ class ProductCatalogRepository implements ProductCatalogGateway {
       product.priceHistory,
       collapseLegacyDailyDuplicates: collapseLegacyDailyDuplicates,
     );
-    if (history.isEmpty) {
-      history = _appendPriceChange(
-        history,
-        price: product.unitPrice,
-        recordedAt: product.updatedAt,
-      );
-    }
     return product.copyWith(
-      unitPrice: history.isNotEmpty ? history.last.price : product.unitPrice,
+      unitPrice:
+          product.unitPrice ?? (history.isNotEmpty ? history.last.price : null),
       priceHistory: history,
     );
   }
@@ -530,7 +550,12 @@ class ProductCatalogRepository implements ProductCatalogGateway {
     final compacted = <PriceHistoryEntry>[];
     final seenMinutePrices = <String>{};
     final seenDailyPrices = <String>{};
+    final seenPurchases = <String>{};
     for (final entry in source) {
+      if (entry.purchaseId != null) {
+        if (seenPurchases.add(entry.purchaseId!)) compacted.add(entry);
+        continue;
+      }
       final priceInCents = (entry.price * 100).round();
       final minuteKey =
           '${entry.recordedAt.year}-${entry.recordedAt.month}-'
@@ -552,11 +577,6 @@ class ProductCatalogRepository implements ProductCatalogGateway {
         continue;
       }
 
-      final last = compacted.last;
-      final samePrice = (last.price - entry.price).abs() < 0.0001;
-      if (samePrice) {
-        continue;
-      }
       compacted.add(entry);
     }
 
@@ -584,7 +604,25 @@ class ProductCatalogRepository implements ProductCatalogGateway {
           a.barcode != b.barcode ||
           a.usageCount != b.usageCount ||
           a.updatedAt != b.updatedAt ||
+          a.photo?.url != b.photo?.url ||
+          !_sameReferences(a.referencePrices, b.referencePrices) ||
           !_sameHistory(a.priceHistory, b.priceHistory)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _sameReferences(
+    List<ProductPriceReference> a,
+    List<ProductPriceReference> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].price != b[i].price ||
+          a[i].observedAt != b[i].observedAt ||
+          a[i].pricePer != b[i].pricePer ||
+          a[i].sourceUrl != b[i].sourceUrl) {
         return false;
       }
     }
@@ -605,7 +643,7 @@ class ProductCatalogRepository implements ProductCatalogGateway {
       if ((a.price - b.price).abs() > 0.0001) {
         return false;
       }
-      if (a.recordedAt != b.recordedAt) {
+      if (a.recordedAt != b.recordedAt || a.purchaseId != b.purchaseId) {
         return false;
       }
     }

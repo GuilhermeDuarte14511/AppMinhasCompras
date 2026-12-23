@@ -294,7 +294,7 @@ void main() {
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Conferir compra'), findsOneWidget);
+    expect(find.text('Fechamento de compra'), findsOneWidget);
     expect(find.text('Total calculado'), findsOneWidget);
     expect(find.text('Alterar valor final'), findsOneWidget);
     await tester.tap(find.text('Alterar valor final'));
@@ -429,7 +429,7 @@ void main() {
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Conferir compra'), findsOneWidget);
+    expect(find.text('Fechamento de compra'), findsOneWidget);
     expect(find.text('Confirmar fechamento'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

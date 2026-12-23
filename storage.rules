@@ -31,6 +31,12 @@ service firebase.storage {
       allow delete: if isOwner(uid);
     }
 
+    // Fotos publicas de embalagens são gravadas apenas pelo backend Admin SDK.
+    match /product_photos/{gtin}/{fileName} {
+      allow read: if signedIn() && gtin.matches('[0-9]{8,14}');
+      allow write: if false;
+    }
+
     // Bloqueio padrao para qualquer outro caminho de storage.
     match /{allPaths=**} {
       allow read, write: if false;

@@ -62,7 +62,7 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: colors.outlineVariant.withValues(alpha: 0.65),
           width: 1,
@@ -130,6 +130,9 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   color: colors.onSurface,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ),
@@ -170,6 +173,9 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                                             color: list.isOverBudget
                                                 ? colors.error
                                                 : colors.primary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
                                           ),
                                     )
                                   : Text(
@@ -260,7 +266,11 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                               ),
                               Text(
                                 formatCurrency(list.totalValue),
-                                style: theme.textTheme.titleLarge,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -285,6 +295,9 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: colors.onSurface,
                                     fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                                 if (list.hasBudget)
@@ -292,6 +305,9 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                                     'Disponível: ${formatCurrency(list.budgetRemaining)}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       fontSize: 10,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                               ],
@@ -304,7 +320,7 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                     LinearProgressIndicator(
                       value: progress,
                       minHeight: 4,
-                      color: colors.primary,
+                      color: list.isOverBudget ? colors.error : colors.primary,
                       backgroundColor: colors.outlineVariant,
                     ),
                     const SizedBox(height: 6),
@@ -323,6 +339,7 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                           '${(progress * 100).round()}% do total',
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 11,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -331,9 +348,10 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Excesso: ${formatCurrency(list.overBudgetAmount)} — valor acima do orçamento.',
+                          'Excesso de ${formatCurrency(list.overBudgetAmount)} acima do orçamento.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.error,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -390,21 +408,6 @@ class _EditorEditorialSummaryState extends State<EditorEditorialSummary> {
                       ),
                       PaymentBalancesUsagePanel(list: list),
                     ],
-                    const SizedBox(height: 4),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _toggleExpanded,
-                        icon: const Icon(
-                          Icons.keyboard_arrow_up_rounded,
-                          size: 16,
-                        ),
-                        label: const Text('Recolher resumo'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          foregroundColor: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'mercado_editorial_theme.dart';
 
-ThemeData editorialWorkspaceTheme(ThemeData base) {
+ThemeData editorialWorkspaceTheme(ThemeData base, {bool refined = true}) {
+  if (refined) return mercadoEditorialTheme(base, refined: true);
   final theme = mercadoEditorialTheme(base);
   final colors = theme.colorScheme;
   return theme.copyWith(
@@ -19,7 +20,7 @@ ThemeData editorialWorkspaceTheme(ThemeData base) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: colors.primary,
-        minimumSize: const Size(0, 40),
+        minimumSize: const Size(0, 48),
         textStyle: const TextStyle(
           fontFamily: 'MercadoPublicSans',
           fontSize: 12,
@@ -38,7 +39,7 @@ ThemeData editorialWorkspaceTheme(ThemeData base) {
           : const Color(0xFFE0E5CF),
       backgroundColor: colors.surfaceContainerLow,
       side: BorderSide(color: colors.outlineVariant),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
   );
 }

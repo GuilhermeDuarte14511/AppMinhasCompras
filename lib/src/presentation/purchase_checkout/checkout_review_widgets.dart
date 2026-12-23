@@ -30,7 +30,6 @@ class CheckoutHeader extends StatelessWidget {
                   'Fechamento de compra',
                   style: theme.textTheme.titleLarge?.copyWith(fontSize: 22),
                 ),
-                Text('Conferir compra', style: theme.textTheme.bodySmall),
                 Text(
                   listName,
                   maxLines: 1,
@@ -58,20 +57,48 @@ class CheckoutFooter extends StatelessWidget {
     required this.canClose,
     required this.onCancel,
     required this.onConfirm,
+    this.summaryLabel,
+    this.disabledReason,
   });
 
   final bool canClose;
   final VoidCallback onCancel;
   final VoidCallback onConfirm;
+  final String? summaryLabel;
+  final String? disabledReason;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (summaryLabel != null) ...[
+            Text(
+              summaryLabel!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+          ],
+          if (!canClose && disabledReason != null) ...[
+            Text(
+              disabledReason!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.error,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+          ],
           FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
@@ -87,9 +114,7 @@ class CheckoutFooter extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: scheme.outlineVariant),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

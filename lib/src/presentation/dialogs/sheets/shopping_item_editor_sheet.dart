@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../../../application/ports.dart';
 import '../../../core/utils/format_utils.dart';
@@ -13,6 +14,7 @@ import '../widgets/item_editor_theme.dart';
 import '../widgets/item_editor_category_picker.dart';
 import '../../utils/app_modal.dart';
 import '../../utils/item_price_insight.dart';
+import '../../widgets/product_photo.dart';
 import '../widgets/brl_currency_input_formatter.dart';
 import '../widgets/item_editor_support_widgets.dart';
 import 'barcode_scanner_sheet.dart';
@@ -38,9 +40,10 @@ Future<ShoppingItemDraft?> showShoppingItemEditorSheet(
         ? const Color(0xFF20231E)
         : const Color(0xFFFBF9F3),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: 500),
     builder: (context) {
       return _ShoppingItemEditorSheet(
         existingItem: existingItem,
@@ -71,9 +74,10 @@ Future<List<ShoppingItemDraft>?> showShoppingItemsEditorSheet(
         ? const Color(0xFF20231E)
         : const Color(0xFFFBF9F3),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: 500),
     builder: (context) {
       return _ShoppingItemEditorSheet(
         existingItem: null,
@@ -116,7 +120,12 @@ class _ShoppingItemEditorSheet extends StatefulWidget {
 
 class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _currencyFormatter = BrlCurrencyInputFormatter();
+  final _currencyFormatter = BrlCurrencyInputFormatter(
+    formatter: NumberFormat.decimalPatternDigits(
+      locale: 'pt_BR',
+      decimalDigits: 2,
+    ),
+  );
 
   late final TextEditingController _nameController;
   late final TextEditingController _barcodeController;
@@ -127,9 +136,15 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
   bool _isLookingUpBarcode = false;
   bool _isLookingUpCatalog = false;
   bool _isApplyingCatalogProduct = false;
+  bool _lookupMissingPrice = false;
   late bool _isPurchased;
   String? _lookupFeedback;
   CatalogProduct? _catalogMatch;
+  ProductPhoto? _photo;
+  String? _photoBarcode;
+  int _photoRequest = 0;
+  bool _loadingPhoto = false;
+  List<ProductPriceReference> _referencePrices = const [];
   final List<ShoppingItemDraft> _pendingDrafts = <ShoppingItemDraft>[];
 
   @override
@@ -153,8 +168,17 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
         widget.existingItem?.category ?? ShoppingCategory.grocery;
     _isPurchased = widget.existingItem?.isPurchased ?? false;
     _catalogMatch = _catalogProductFromExistingItem(widget.existingItem);
+    _photo = _catalogMatch?.photo;
+    _photoBarcode = widget.existingItem?.barcode;
+    _referencePrices = _catalogMatch?.referencePrices ?? const [];
     _nameController.addListener(_handleCatalogMatchChanged);
     _barcodeController.addListener(_handleCatalogMatchChanged);
+    final initialProduct = _catalogMatch;
+    if (initialProduct != null && initialProduct.photo == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_loadMissingPhoto(initialProduct));
+      });
+    }
     if (widget.startBarcodeScan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_scanBarcode());
@@ -183,6 +207,12 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
   void _handleCatalogMatchChanged() {
     if (_isApplyingCatalogProduct) {
       return;
+    }
+    if (_photoBarcode != null &&
+        sanitizeBarcode(_barcodeController.text) != _photoBarcode) {
+      _photo = null;
+      _photoBarcode = null;
+      _referencePrices = const [];
     }
 
     final match = _catalogMatch;
@@ -394,6 +424,11 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
         ..selection = TextSelection.collapsed(offset: productName.length);
 
       _selectedCategory = product.category;
+      _lookupMissingPrice =
+          product.unitPrice == null || product.unitPrice! <= 0;
+      _photo = product.photo;
+      _photoBarcode = product.barcode;
+      _referencePrices = product.referencePrices;
 
       final barcode = product.barcode;
       _barcodeController
@@ -410,6 +445,40 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
       _catalogMatch = product;
     } finally {
       _isApplyingCatalogProduct = false;
+      unawaited(_loadMissingPhoto(product));
+    }
+  }
+
+  Future<void> _loadMissingPhoto(CatalogProduct product) async {
+    final request = ++_photoRequest;
+    final barcode = sanitizeBarcode(product.barcode);
+    if (product.photo != null ||
+        barcode == null ||
+        widget.onLookupBarcode == null) {
+      if (mounted && _loadingPhoto) setState(() => _loadingPhoto = false);
+      return;
+    }
+    setState(() => _loadingPhoto = true);
+    try {
+      final result = await widget.onLookupBarcode!(barcode);
+      if (!mounted ||
+          request != _photoRequest ||
+          sanitizeBarcode(_barcodeController.text) != barcode ||
+          result.barcode != barcode) {
+        return;
+      }
+      // Enrich only the image: keep the user's name, price and quantity.
+      setState(() {
+        _photo = result.photo;
+        _photoBarcode = barcode;
+        _referencePrices = result.referencePrices;
+      });
+    } catch (_) {
+      // Local products remain editable when the lookup is unavailable.
+    } finally {
+      if (mounted && request == _photoRequest) {
+        setState(() => _loadingPhoto = false);
+      }
     }
   }
 
@@ -420,6 +489,8 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
         'Produto encontrado no Open Food Facts.',
       ProductLookupSource.openProductsFacts =>
         'Produto encontrado no Open Products Facts.',
+      ProductLookupSource.kodebar => 'Produto encontrado no Kodebar.',
+      ProductLookupSource.gtin => 'Produto encontrado na API GTIN.',
       ProductLookupSource.localCatalog =>
         'Produto encontrado no seu catálogo local.',
       ProductLookupSource.notFound =>
@@ -431,6 +502,9 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
         : '';
     setState(() {
       _isLookingUpBarcode = false;
+      _lookupMissingPrice =
+          result.hasData &&
+          (result.unitPrice == null || result.unitPrice! <= 0);
       _lookupFeedback = '$sourceMessage$latestPriceMessage';
     });
 
@@ -459,7 +533,11 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
         priceHistory: result.priceHistory,
       );
     }
-    setState(() {});
+    setState(() {
+      _photo = result.photo;
+      _photoBarcode = result.barcode;
+      _referencePrices = result.referencePrices;
+    });
   }
 
   @override
@@ -497,6 +575,8 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
       category: _selectedCategory,
       barcode: sanitizeBarcode(_barcodeController.text),
       isPurchased: _isPurchased,
+      photo: _photo,
+      referencePrices: _referencePrices,
     );
   }
 
@@ -508,8 +588,12 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
     _priceController.clear();
     setState(() {
       _selectedCategory = ShoppingCategory.grocery;
+      _lookupMissingPrice = false;
       _isPurchased = false;
       _catalogMatch = null;
+      _photo = null;
+      _photoBarcode = null;
+      _referencePrices = const [];
       _lookupFeedback = '$productName adicionado. Continue com o próximo.';
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -572,6 +656,64 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
     _submit();
   }
 
+  Widget _quantityField() => TextFormField(
+    controller: _quantityController,
+    keyboardType: TextInputType.number,
+    textInputAction: TextInputAction.next,
+    textAlign: TextAlign.center,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    decoration: InputDecoration(
+      labelText: 'Quantidade',
+      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+      prefixIcon: IconButton(
+        tooltip: 'Diminuir quantidade',
+        onPressed: () => _changeQuantity(-1),
+        icon: const Icon(Icons.remove_rounded, size: 20),
+      ),
+      suffixIcon: IconButton(
+        tooltip: 'Aumentar quantidade',
+        onPressed: () => _changeQuantity(1),
+        icon: const Icon(Icons.add_rounded, size: 20),
+      ),
+    ),
+    onChanged: (_) => setState(() {}),
+    validator: (value) => (int.tryParse((value ?? '').trim()) ?? 0) < 1
+        ? 'Informe uma quantidade válida.'
+        : null,
+  );
+
+  void _changeQuantity(int delta) {
+    setState(() {
+      _quantityController.text = max(
+        1,
+        (int.tryParse(_quantityController.text) ?? 1) + delta,
+      ).toString();
+    });
+  }
+
+  Widget _priceField({required bool isCatalogMode}) => TextFormField(
+    controller: _priceController,
+    keyboardType: TextInputType.number,
+    textInputAction: TextInputAction.done,
+    textAlign: TextAlign.right,
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      _currencyFormatter,
+    ],
+    decoration: InputDecoration(
+      labelText: isCatalogMode ? 'Valor' : 'Valor unitário',
+      hintText: '0,00',
+      prefixText: 'R\$ ',
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+    ),
+    onChanged: (_) => setState(() {}),
+    validator: (value) {
+      final parsed = BrlCurrencyInputFormatter.tryParse(value ?? '');
+      return parsed == null || parsed <= 0 ? 'Informe um valor válido.' : null;
+    },
+    onFieldSubmitted: (_) => _handleLastFieldSubmitted(),
+  );
+
   @override
   Widget build(BuildContext context) {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -589,16 +731,16 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
     final priceAdvice = _currentPriceAdvice;
 
     return Theme(
-      data: itemEditorTheme(Theme.of(context)),
+      data: itemEditorTheme(Theme.of(context), refined: true),
       child: Builder(
-        builder: (context) => LayoutBuilder(
-          builder: (context, constraints) => AnimatedPadding(
-            duration: (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
-                ? Duration.zero
-                : const Duration(milliseconds: 180),
-            padding: EdgeInsets.only(bottom: keyboardInset),
-            child: SizedBox(
-              height: max(0, constraints.maxHeight * .94 - keyboardInset),
+        builder: (context) => AnimatedPadding(
+          duration: (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          padding: EdgeInsets.only(bottom: keyboardInset),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SizedBox(
+              height: max(0, constraints.maxHeight * .94),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -631,7 +773,7 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                                     : 'Busque no catálogo ou preencha manualmente.',
                                 style: Theme.of(
                                   context,
-                                ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                                ).textTheme.bodySmall?.copyWith(fontSize: 12),
                               ),
                             ],
                           ),
@@ -653,36 +795,49 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _scanBarcode,
-                                    icon: const Icon(
-                                      Icons.qr_code_scanner_rounded,
-                                    ),
-                                    label: const Text('Ler código de barras'),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton.filledTonal(
-                                  tooltip: 'Buscar código',
-                                  onPressed: _isLookingUpBarcode
-                                      ? null
-                                      : _lookupBarcode,
-                                  icon: _isLookingUpBarcode
-                                      ? const SizedBox(
-                                          height: 18,
-                                          width: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.1,
-                                          ),
-                                        )
-                                      : const Icon(Icons.search_rounded),
-                                ),
-                              ],
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _scanBarcode,
+                                icon: const Icon(Icons.qr_code_scanner_rounded),
+                                label: const Text('Ler código de barras'),
+                              ),
                             ),
                             const SizedBox(height: 12),
+                            if (_loadingPhoto && _photo == null)
+                              const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      semanticsLabel:
+                                          'Buscando foto do produto',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (_photo != null)
+                              Center(
+                                child: ProductPhotoView(
+                                  photo: _photo!,
+                                  productName: _nameController.text,
+                                  compact: true,
+                                ),
+                              ),
+                            if (_lookupFeedback != null) ...[
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _lookupFeedback!,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.bodySmall?.copyWith(fontSize: 13),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             TextFormField(
                               controller: _nameController,
                               focusNode: _nameFocusNode,
@@ -695,7 +850,9 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                                 ),
                                 suffixIcon: IconButton(
                                   tooltip: 'Buscar no catálogo local',
-                                  onPressed: _isLookingUpCatalog
+                                  onPressed:
+                                      widget.onLookupCatalogByName == null ||
+                                          _isLookingUpCatalog
                                       ? null
                                       : () => _lookupCatalogByName(),
                                   icon: _isLookingUpCatalog
@@ -754,12 +911,6 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                               ),
                             ],
                             const SizedBox(height: 12),
-                            Text(
-                              'CATEGORIA',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(fontSize: 10, letterSpacing: .8),
-                            ),
-                            const SizedBox(height: 4),
                             ItemEditorCategoryPicker(
                               value: _selectedCategory,
                               onChanged: (value) =>
@@ -767,123 +918,68 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                             ),
                             const SizedBox(height: 12),
                             if (isCatalogMode)
-                              TextFormField(
-                                controller: _priceController,
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.done,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  _currencyFormatter,
-                                ],
-                                decoration: const InputDecoration(
-                                  labelText: 'Valor',
-                                  prefixIcon: Icon(
-                                    Icons.monetization_on_rounded,
-                                  ),
-                                  hintText: 'R\$ 0,00',
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                validator: (value) {
-                                  final parsed =
-                                      BrlCurrencyInputFormatter.tryParse(
-                                        value ?? '',
-                                      );
-                                  if (parsed == null || parsed <= 0) {
-                                    return 'Informe um valor válido.';
-                                  }
-                                  return null;
-                                },
-                                onFieldSubmitted: (_) =>
-                                    _handleLastFieldSubmitted(),
-                              )
-                            else
+                              _priceField(isCatalogMode: true)
+                            else ...[
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Expanded(child: _quantityField()),
+                                  const SizedBox(width: 12),
                                   Expanded(
-                                    child: TextFormField(
-                                      controller: _quantityController,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.next,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Quantidade',
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                      validator: (value) {
-                                        final parsed = int.tryParse(
-                                          (value ?? '').trim(),
-                                        );
-                                        if (parsed == null || parsed < 1) {
-                                          return 'Informe uma quantidade válida.';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _priceController,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.done,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                        _currencyFormatter,
-                                      ],
-                                      decoration: const InputDecoration(
-                                        labelText: 'Valor unitário',
-                                        hintText: 'R\$ 0,00',
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                      validator: (value) {
-                                        final parsed =
-                                            BrlCurrencyInputFormatter.tryParse(
-                                              value ?? '',
-                                            );
-                                        if (parsed == null || parsed <= 0) {
-                                          return 'Informe um valor válido.';
-                                        }
-                                        return null;
-                                      },
-                                      onFieldSubmitted: (_) =>
-                                          _handleLastFieldSubmitted(),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Flexible(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'TOTAL EST.',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                fontSize: 10,
-                                                letterSpacing: .5,
-                                              ),
-                                        ),
-                                        Text(
-                                          formatCurrency(
-                                            (int.tryParse(
-                                                      _quantityController.text,
-                                                    ) ??
-                                                    0) *
-                                                (BrlCurrencyInputFormatter.tryParse(
-                                                      _priceController.text,
-                                                    ) ??
-                                                    0),
-                                          ),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleMedium,
-                                        ),
-                                      ],
-                                    ),
+                                    child: _priceField(isCatalogMode: false),
                                   ),
                                 ],
                               ),
+                            ],
+                            if (_lookupMissingPrice &&
+                                _priceController.text.isEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Preço não informado pela fonte. Preencha o valor da compra.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                            if (!isCatalogMode) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Subtotal',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                      ),
+                                    ),
+                                    Text(
+                                      (BrlCurrencyInputFormatter.tryParse(
+                                                    _priceController.text,
+                                                  ) ??
+                                                  0) >
+                                              0
+                                          ? formatCurrency(
+                                              (int.tryParse(
+                                                        _quantityController
+                                                            .text,
+                                                      ) ??
+                                                      0) *
+                                                  BrlCurrencyInputFormatter.tryParse(
+                                                    _priceController.text,
+                                                  )!,
+                                            )
+                                          : 'Informe o preço',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleSmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Divider(height: 1),
+                            ],
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _barcodeController,
@@ -895,33 +991,48 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                               decoration: InputDecoration(
                                 labelText: 'Código de barras (opcional)',
                                 prefixIcon: const Icon(Icons.qr_code_rounded),
-                                suffixIcon: _barcodeController.text.isEmpty
-                                    ? null
-                                    : IconButton(
+                                suffixIcon: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_barcodeController.text.isNotEmpty)
+                                      IconButton(
+                                        tooltip: 'Limpar código de barras',
                                         onPressed: () {
                                           _barcodeController.clear();
                                           setState(() {
                                             _lookupFeedback = null;
+                                            _lookupMissingPrice = false;
                                           });
                                         },
-                                        icon: const Icon(Icons.close_rounded),
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 20,
+                                        ),
                                       ),
+                                    IconButton.filledTonal(
+                                      tooltip: 'Buscar código',
+                                      onPressed:
+                                          widget.onLookupBarcode == null ||
+                                              _isLookingUpBarcode
+                                          ? null
+                                          : _lookupBarcode,
+                                      icon: _isLookingUpBarcode
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.search_rounded),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
+                                ),
                               ),
                               onChanged: (_) => _handleCatalogMatchChanged(),
                               onFieldSubmitted: (_) => _lookupBarcode(),
                             ),
-                            if (_lookupFeedback != null) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                _lookupFeedback!,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
                             const SizedBox(height: 12),
                             if (!isCatalogMode) ...[
                               const SizedBox(height: 12),
@@ -943,7 +1054,7 @@ class _ShoppingItemEditorSheetState extends State<_ShoppingItemEditorSheet> {
                                   'O item entra como comprado.',
                                   style: Theme.of(
                                     context,
-                                  ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                                  ).textTheme.bodySmall?.copyWith(fontSize: 12),
                                 ),
                               ),
                             ],

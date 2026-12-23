@@ -58,8 +58,8 @@ class _TrashListsPageState extends State<TrashListsPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFA44438),
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
               ),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Excluir definitivamente'),
@@ -229,9 +229,7 @@ class _TrashListTile extends StatelessWidget {
         : days == 1
         ? 'Expira em 1 dia'
         : 'Expira em $days dias';
-    final destructive = colors.brightness == Brightness.dark
-        ? const Color(0xFFF4B7BB)
-        : const Color(0xFFA44438);
+    final destructive = colors.error;
     return Semantics(
       container: true,
       label: '${list.name}, excluída em $deletedLabel, $deadline',
@@ -256,18 +254,19 @@ class _TrashListTile extends StatelessWidget {
                 final badge = Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 4,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surfaceContainerLow,
-                    border: Border.all(color: colors.outlineVariant),
+                    color: (days <= 1 ? destructive : colors.primary)
+                        .withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     deadline,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      color: days <= 1 ? destructive : colors.onSurfaceVariant,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: days <= 1 ? destructive : colors.primary,
                     ),
                   ),
                 );

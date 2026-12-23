@@ -319,47 +319,48 @@ void main() {
     expect(find.text('Arroz'), findsOneWidget);
   });
 
-  testWidgets('Budget alert and price history are shown', (
-    WidgetTester tester,
-  ) async {
-    await _pumpApp(tester);
+  testWidgets(
+    'Budget alert is shown and draft edits do not create price history',
+    (WidgetTester tester) async {
+      await _pumpApp(tester);
 
-    await _createListFromDashboard(tester, 'Orçamento e histórico');
+      await _createListFromDashboard(tester, 'Orçamento e histórico');
 
-    await _openListEditorMenuAction(tester, 'Definir or');
-    await tester.enterText(find.byType(TextFormField).last, '1000');
-    await tester.tap(find.text('Salvar').last);
-    await tester.pumpAndSettle();
+      await _openListEditorMenuAction(tester, 'Definir or');
+      await tester.enterText(find.byType(TextFormField).last, '1000');
+      await tester.tap(find.text('Salvar').last);
+      await tester.pumpAndSettle();
 
-    await _addItem(
-      tester,
-      name: 'Cafe',
-      quantity: '1',
-      unitValueDigits: '2500',
-    );
+      await _addItem(
+        tester,
+        name: 'Cafe',
+        quantity: '1',
+        unitValueDigits: '2500',
+      );
 
-    expect(_textContains('Excesso R'), findsOneWidget);
-    expect(_textContains('acima do'), findsWidgets);
+      expect(_textContains('Excesso R'), findsOneWidget);
+      expect(_textContains('acima do'), findsWidgets);
 
-    await _tapItemActionIcon(
-      tester,
-      itemName: 'Cafe',
-      icon: Icons.edit_rounded,
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Valor unitário'),
-      '3000',
-    );
-    await _tapVisibleButton<FilledButton>(tester, 'Salvar item');
+      await _tapItemActionIcon(
+        tester,
+        itemName: 'Cafe',
+        icon: Icons.edit_rounded,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Valor unitário'),
+        '3000',
+      );
+      await _tapVisibleButton<FilledButton>(tester, 'Salvar item');
 
-    await _tapItemActionIcon(
-      tester,
-      itemName: 'Cafe',
-      icon: Icons.query_stats_rounded,
-    );
+      await _tapItemActionIcon(
+        tester,
+        itemName: 'Cafe',
+        icon: Icons.query_stats_rounded,
+      );
 
-    expect(_textContains('Inicial'), findsWidgets);
-  });
+      expect(_textContains('Sem histórico registrado ainda.'), findsOneWidget);
+    },
+  );
 
   testWidgets('Add item searches every catalog product and applies details', (
     WidgetTester tester,
@@ -669,8 +670,9 @@ void main() {
           )
           .controller
           ?.text,
-      'R\$\u00A010,00',
+      '10,00',
     );
+    expect(find.text('R\$ '), findsOneWidget);
     expect(
       tester
           .widget<ItemEditorCategoryPicker>(

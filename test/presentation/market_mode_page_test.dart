@@ -51,6 +51,7 @@ void main() {
           .first,
     );
     await tester.ensureVisible(find.byTooltip('Aumentar quantidade').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Aumentar quantidade').first);
     await tester.pump();
     await tester.tap(find.text('Concluir'));
@@ -92,6 +93,7 @@ void main() {
           .first,
     );
     await tester.ensureVisible(find.byTooltip('Aumentar quantidade').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Aumentar quantidade').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Concluir'));

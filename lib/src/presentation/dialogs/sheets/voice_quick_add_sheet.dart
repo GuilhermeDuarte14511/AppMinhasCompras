@@ -28,6 +28,7 @@ Future<List<ShoppingItemDraft>?> showVoiceQuickAddSheet(
     backgroundColor: editorialWorkspaceTheme(
       Theme.of(context),
     ).colorScheme.surface,
+    constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
@@ -333,7 +334,9 @@ class _VoiceQuickAddSheetState extends State<_VoiceQuickAddSheet> {
       ),
       child: Builder(
         builder: (context) => AnimatedPadding(
-          duration: const Duration(milliseconds: 180),
+          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           padding: EdgeInsets.only(bottom: keyboardInset),
           child: SizedBox(
             height: (height - keyboardInset).clamp(140.0, height),
@@ -357,20 +360,14 @@ class _VoiceQuickAddSheetState extends State<_VoiceQuickAddSheet> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: 'Fechar voz',
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close, size: 22),
-                        ),
                         Expanded(
                           child: Text(
                             _isReviewing
                                 ? 'Revise os produtos'
                                 : 'Adicionar por voz',
-                            textAlign: TextAlign.center,
                             style:
                                 _isReviewing &&
                                     MediaQuery.sizeOf(context).width < 360
@@ -406,9 +403,12 @@ class _VoiceQuickAddSheetState extends State<_VoiceQuickAddSheet> {
                                 textAlign: TextAlign.center,
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox(width: 48),
+                          ),
+                        IconButton(
+                          tooltip: 'Fechar voz',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close, size: 22),
+                        ),
                       ],
                     ),
                   ),
@@ -583,22 +583,12 @@ class _VoiceQuickAddSheetState extends State<_VoiceQuickAddSheet> {
   }
 
   Widget _buildCaptureFooter(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
+      child: FilledButton(
+        style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
-          backgroundColor: colors.primary,
-          foregroundColor: colors.brightness == Brightness.dark
-              ? colors.surface
-              : Colors.white,
-          disabledBackgroundColor: colors.primary.withValues(alpha: .40),
-          disabledForegroundColor: colors.brightness == Brightness.dark
-              ? colors.surface
-              : Colors.white,
-          side: BorderSide.none,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         onPressed: _isListening || _isInitializing ? null : _analyzeTranscript,

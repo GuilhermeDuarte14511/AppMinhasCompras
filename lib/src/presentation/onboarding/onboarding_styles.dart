@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// Tokens from the approved onboarding Stitch export.
+/// Theme-backed tokens for the onboarding flow.
 class OnboardingStyles {
   OnboardingStyles(BuildContext context)
-    : dark = Theme.of(context).brightness == Brightness.dark;
+    : dark = Theme.of(context).brightness == Brightness.dark,
+      colors = Theme.of(context).colorScheme;
 
   final bool dark;
-  Color get background =>
-      dark ? const Color(0xFF20231E) : const Color(0xFFFBF9F3);
-  Color get foreground =>
-      dark ? const Color(0xFFF3F1EB) : const Color(0xFF1B1C18);
-  Color get secondary =>
-      dark ? const Color(0xFFC4C9B4) : const Color(0xFF5B604F);
-  Color get outline => dark ? const Color(0xFF60685D) : const Color(0xFFC1C8C1);
-  Color get primary => dark ? const Color(0xFFA9D0B4) : const Color(0xFF1F412D);
-  Color get surface => dark ? const Color(0xFF30312D) : Colors.white;
-  Color get muted => dark ? const Color(0xFF363B33) : const Color(0xFFF0EEE8);
+  final ColorScheme colors;
+
+  Color get background => colors.surface;
+  Color get foreground => colors.onSurface;
+  Color get secondary => colors.onSurfaceVariant;
+  Color get outline => colors.outlineVariant;
+  Color get primary => colors.primary;
+  Color get onPrimary => colors.onPrimary;
+  Color get surface => colors.surfaceContainerLowest;
+  Color get muted => colors.surfaceContainerHighest;
 
   TextStyle body(double size) => TextStyle(
     fontFamily: 'MercadoPublicSans',
@@ -32,11 +33,11 @@ class OnboardingStyles {
     color: foreground,
   );
 
-  ButtonStyle button({bool filled = false, double height = 44}) =>
+  ButtonStyle button({bool filled = false, double height = 48}) =>
       (filled
               ? FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF1F412D),
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                 )
               : OutlinedButton.styleFrom(
                   foregroundColor: foreground,
@@ -53,7 +54,6 @@ class OnboardingStyles {
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           );
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'onboarding/onboarding_styles.dart';
 import 'theme/app_tokens.dart';
@@ -121,6 +122,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     if (_isBusy || _isLastPage) {
       return;
     }
+    HapticFeedback.lightImpact();
     await _pageController.nextPage(
       duration: AppTokens.motionSlow,
       curve: Curves.easeOutCubic,
@@ -161,11 +163,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         IconButton(
                           tooltip: 'Voltar',
                           iconSize: 20,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(
-                            minWidth: 28,
-                            minHeight: 40,
+                            minWidth: 48,
+                            minHeight: 48,
                           ),
                           onPressed: _pageIndex == 0 || _isBusy
                               ? null
@@ -193,6 +193,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             onPressed: _isBusy ? null : _handleSkip,
                             style: TextButton.styleFrom(
                               foregroundColor: styles.secondary,
+                              minimumSize: const Size(48, 48),
                               textStyle: styles
                                   .body(14)
                                   .copyWith(fontWeight: FontWeight.w500),
@@ -225,12 +226,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    'PRIMEIROS PASSOS',
+                                    'Primeiros passos',
                                     style: styles
                                         .body(12)
                                         .copyWith(
-                                          fontWeight: FontWeight.w500,
-                                          letterSpacing: .6,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: .2,
                                         ),
                                   ),
                                 ),
@@ -407,12 +408,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 if (_isBusy) ...[
-                                  const SizedBox(
+                                  SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: styles.onPrimary,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -439,7 +440,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             onPressed: _isBusy
                                 ? null
                                 : () => _handleComplete(createFirstList: false),
-                            style: styles.button(height: 40),
+                            style: styles.button(),
                             child: const Text('Concluir'),
                           ),
                         ] else
@@ -489,26 +490,26 @@ class _OnboardingFeature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     decoration: BoxDecoration(
       color: styles.surface,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: styles.outline.withValues(alpha: .5)),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: styles.outline.withValues(alpha: .2)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           margin: const EdgeInsets.only(top: 2),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: styles.muted,
+            color: styles.primary.withValues(alpha: .08),
           ),
-          child: Icon(icon, size: 18, color: styles.primary),
+          child: Icon(icon, size: 20, color: styles.primary),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,11 +517,11 @@ class _OnboardingFeature extends StatelessWidget {
               Text(
                 title,
                 style: styles
-                    .headline(18)
-                    .copyWith(fontWeight: FontWeight.w500),
+                    .body(15)
+                    .copyWith(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 2),
-              Text(description, style: styles.body(12)),
+              const SizedBox(height: 3),
+              Text(description, style: styles.body(13).copyWith(color: styles.secondary)),
             ],
           ),
         ),

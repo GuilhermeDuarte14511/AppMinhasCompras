@@ -33,12 +33,12 @@ class CreateAccountFormView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark ? const Color(0xFF20231E) : const Color(0xFFFCFBF7);
-    final foreground = dark ? const Color(0xFFF3F1EB) : const Color(0xFF1B1C18);
-    final secondary = dark ? const Color(0xFFC4C9B4) : const Color(0xFF424843);
-    final outline = dark ? const Color(0xFF60685D) : const Color(0xFFC1C8C1);
-    final primary = dark ? const Color(0xFFA9D0B4) : const Color(0xFF1F412D);
+    final colors = Theme.of(context).colorScheme;
+    final background = colors.surface;
+    final foreground = colors.onSurface;
+    final secondary = colors.onSurfaceVariant;
+    final outline = colors.outlineVariant;
+    final primary = colors.primary;
     final body = TextStyle(
       fontFamily: 'MercadoPublicSans',
       fontSize: 14,
@@ -64,7 +64,7 @@ class CreateAccountFormView extends StatelessWidget {
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,
-        fillColor: dark ? const Color(0xFF30312D) : Colors.white,
+        fillColor: colors.surfaceContainerLowest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
@@ -75,17 +75,13 @@ class CreateAccountFormView extends StatelessWidget {
           borderSide: BorderSide(color: primary, width: 2),
         ),
         errorBorder: border.copyWith(
-          borderSide: const BorderSide(color: Color(0xFFBA1A1A)),
+          borderSide: BorderSide(color: colors.error),
         ),
         focusedErrorBorder: border.copyWith(
-          borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
+          borderSide: BorderSide(color: colors.error, width: 2),
         ),
-        hintStyle: body.copyWith(
-          color: dark ? secondary : const Color(0xFF727972),
-        ),
-        errorStyle: label.copyWith(
-          color: dark ? const Color(0xFFFFB4AB) : const Color(0xFFBA1A1A),
-        ),
+        hintStyle: body.copyWith(color: secondary),
+        errorStyle: label.copyWith(color: colors.error),
       ),
     );
 
@@ -122,7 +118,7 @@ class CreateAccountFormView extends StatelessWidget {
             decoration: InputDecoration(
               hintText: hint,
               suffixIconConstraints: password
-                  ? const BoxConstraints(minWidth: 44, minHeight: 48)
+                  ? const BoxConstraints(minWidth: 48, minHeight: 48)
                   : null,
               suffixIcon: password
                   ? IconButton(
@@ -223,20 +219,19 @@ class CreateAccountFormView extends StatelessWidget {
           FilledButton(
             onPressed: isBusy ? null : onCreateAccount,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF1F412D),
-              foregroundColor: Colors.white,
+              backgroundColor: primary,
+              foregroundColor: colors.onPrimary,
               textStyle: body.copyWith(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
               ),
               minimumSize: const Size(double.infinity, 48),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
             child: isBusy
-                ? const Row(
+                ? Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
@@ -244,11 +239,11 @@ class CreateAccountFormView extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: colors.onPrimary,
                         ),
                       ),
-                      SizedBox(width: 12),
-                      Flexible(child: Text('Criando conta...')),
+                      const SizedBox(width: 12),
+                      const Flexible(child: Text('Criando conta...')),
                     ],
                   )
                 : const Text('Criar conta'),
@@ -306,8 +301,7 @@ class CreateAccountFormView extends StatelessWidget {
                           onPressed: onBack,
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            minimumSize: const Size(48, 48),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

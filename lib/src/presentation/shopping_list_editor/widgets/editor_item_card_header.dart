@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/utils/format_utils.dart';
 import '../../../domain/classifications.dart';
@@ -45,7 +46,10 @@ class EditorItemCardHeader extends StatelessWidget {
             onChanged: readOnly
                 ? null
                 : (value) {
-                    if (value != null) onPurchasedChanged(value);
+                    if (value != null) {
+                      HapticFeedback.lightImpact();
+                      onPurchasedChanged(value);
+                    }
                   },
           ),
         ),
@@ -53,7 +57,10 @@ class EditorItemCardHeader extends StatelessWidget {
           child: Semantics(
             button: true,
             expanded: expanded,
-            onTap: onToggleExpanded,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onToggleExpanded();
+            },
             hint: expanded
                 ? 'Recolher detalhes'
                 : 'Ajustar quantidade e ver detalhes',
@@ -65,7 +72,7 @@ class EditorItemCardHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w400,
                     color: item.isPurchased
                         ? colors.onSurfaceVariant
@@ -78,24 +85,31 @@ class EditorItemCardHeader extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${item.quantity} × ${formatCurrency(item.unitPrice)}',
-                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(width: 8),
-        SizedBox(
-          width: 74,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 74, maxWidth: 112),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
                 child: Text(
                   formatCurrency(item.subtotal),
+                  maxLines: 1,
+                  softWrap: false,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -104,7 +118,7 @@ class EditorItemCardHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 9,
+                  fontSize: 11,
                   letterSpacing: .3,
                 ),
               ),

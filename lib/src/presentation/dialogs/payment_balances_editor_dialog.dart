@@ -48,12 +48,12 @@ class _BalancesDialogState extends State<_BalancesDialog> {
       }
     }
     if (!mounted) return;
-    final value = await _showPaymentBalanceEntryDialog(context);
+    final value = await showPaymentBalanceEntryDialog(context);
     if (mounted && value != null) setState(() => _working.add(value));
   }
 
   Future<void> _edit(int index) async {
-    final value = await _showPaymentBalanceEntryDialog(
+    final value = await showPaymentBalanceEntryDialog(
       context,
       initialValue: _working[index],
     );
@@ -101,9 +101,18 @@ class _BalancesDialogState extends State<_BalancesDialog> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                       child: Row(
                         children: [
+                          Expanded(
+                            child: Text(
+                              'Saldos de pagamento',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 22,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
                           IconButton(
                             tooltip: 'Fechar',
                             onPressed: () => Navigator.pop(context),
@@ -111,15 +120,6 @@ class _BalancesDialogState extends State<_BalancesDialog> {
                             constraints: const BoxConstraints(
                               minWidth: 48,
                               minHeight: 48,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Saldos de pagamento',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontSize: 22,
-                              ),
                             ),
                           ),
                         ],
@@ -344,7 +344,7 @@ class _BalancesDialogState extends State<_BalancesDialog> {
       );
 }
 
-Future<PaymentBalance?> _showPaymentBalanceEntryDialog(
+Future<PaymentBalance?> showPaymentBalanceEntryDialog(
   BuildContext context, {
   PaymentBalance? initialValue,
 }) => showAppDialog<PaymentBalance>(
@@ -595,8 +595,8 @@ class _BalanceEntryDialogState extends State<_BalanceEntryDialog> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      backgroundColor: const Color(0xFF365943),
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
                       shape: actionShape,
                     ),
                     onPressed: _save,

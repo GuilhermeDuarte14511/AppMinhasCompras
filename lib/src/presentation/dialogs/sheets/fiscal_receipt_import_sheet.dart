@@ -332,7 +332,9 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
       media.size.height - keyboardInset - media.padding.top,
     );
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
+      duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
       padding: EdgeInsets.only(bottom: keyboardInset),
       child: SizedBox(
         height: min(
@@ -344,7 +346,7 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
         child: Material(
           color: colors.surface,
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
           ),
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
@@ -357,7 +359,7 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
                     padding: const EdgeInsets.only(top: 10, bottom: 4),
                     child: Center(
                       child: Container(
-                        width: 40,
+                        width: 36,
                         height: 4,
                         decoration: BoxDecoration(
                           color: colors.outlineVariant,
@@ -375,14 +377,9 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
                         bottom: BorderSide(color: colors.outlineVariant),
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 4, 4),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: 'Fechar',
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close, size: 20),
-                        ),
                         Expanded(
                           child: Text(
                             _step == _ReceiptImportStep.capture
@@ -420,6 +417,11 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
                             ),
                           ),
                         ),
+                        IconButton(
+                          tooltip: 'Fechar',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close, size: 20),
+                        ),
                       ],
                     ),
                   ),
@@ -446,7 +448,7 @@ class _FiscalReceiptImportSheetState extends State<FiscalReceiptImportSheet> {
         children: [
           Center(
             child: Container(
-              width: 40,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
                 color: theme.colorScheme.outlineVariant,

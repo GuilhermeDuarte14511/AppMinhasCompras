@@ -239,14 +239,7 @@ class ShoppingListsStore extends ChangeNotifier {
               unitPrice: max(0, draft.unitPrice),
               category: draft.category,
               barcode: draft.barcode,
-              priceHistory: draft.unitPrice > 0
-                  ? <PriceHistoryEntry>[
-                      PriceHistoryEntry(
-                        price: draft.unitPrice,
-                        recordedAt: now,
-                      ),
-                    ]
-                  : const <PriceHistoryEntry>[],
+              priceHistory: const <PriceHistoryEntry>[],
             ),
           )
           .toList(growable: false),
@@ -378,11 +371,7 @@ class ShoppingListsStore extends ChangeNotifier {
           unitPrice: draft.unitPrice,
           barcode: draft.barcode,
           category: draft.category,
-          priceHistory: draft.unitPrice > 0
-              ? <PriceHistoryEntry>[
-                  PriceHistoryEntry(price: draft.unitPrice, recordedAt: now),
-                ]
-              : const <PriceHistoryEntry>[],
+          priceHistory: const <PriceHistoryEntry>[],
         ),
       );
     }
@@ -414,11 +403,23 @@ class ShoppingListsStore extends ChangeNotifier {
     }
     final now = DateTime.now();
     final completedItems = source.items
-        .map(
-          (item) => markPendingAsPurchased && !item.isPurchased
-              ? item.copyWith(isPurchased: true)
-              : item.copyWith(),
-        )
+        .map((item) {
+          final purchased = markPendingAsPurchased || item.isPurchased;
+          return item.copyWith(
+            isPurchased: purchased,
+            priceHistory: purchased && item.unitPrice > 0
+                ? [
+                    ...item.priceHistory,
+                    PriceHistoryEntry(
+                      price: item.unitPrice,
+                      recordedAt: now,
+                      purchaseId:
+                          '${source.id}:${now.toUtc().toIso8601String()}:${item.id}',
+                    ),
+                  ]
+                : item.priceHistory,
+          );
+        })
         .toList(growable: false);
     final checkpoint = _history
         .where(
@@ -526,9 +527,7 @@ class ShoppingListsStore extends ChangeNotifier {
     try {
       await _persistAndNotify();
       await _syncReminderForList(plan.updatedList);
-      for (final draft in plan.appliedDrafts) {
-        await _productCatalog.upsertFromDraft(draft);
-      }
+      await _productCatalog.ingestFromLists([plan.updatedList]);
       notifyListeners();
     } catch (_) {
       await _restoreFiscalReceiptState(
@@ -1055,11 +1054,12 @@ class ShoppingListsStore extends ChangeNotifier {
         name: remoteResult.name ?? localMatch?.name,
         category: remoteResult.category ?? localMatch?.category,
         unitPrice: remoteResult.unitPrice ?? localMatch?.unitPrice,
-        priceHistory: remoteResult.priceHistory.isNotEmpty
-            ? remoteResult.priceHistory
-            : (localMatch?.priceHistory ?? const <PriceHistoryEntry>[]),
+        priceHistory: localMatch?.priceHistory ?? const <PriceHistoryEntry>[],
+        photo: remoteResult.photo ?? localMatch?.photo,
+        referencePrices: remoteResult.referencePrices,
       );
       await _productCatalog.upsertFromLookupResult(mergedRemoteResult);
+      notifyListeners();
       return mergedRemoteResult;
     }
 
@@ -1071,6 +1071,8 @@ class ShoppingListsStore extends ChangeNotifier {
         category: localMatch.category,
         unitPrice: localMatch.unitPrice,
         priceHistory: localMatch.priceHistory,
+        photo: localMatch.photo,
+        referencePrices: localMatch.referencePrices,
       );
     }
 
@@ -1082,6 +1084,38 @@ class ShoppingListsStore extends ChangeNotifier {
 
   Future<CatalogProduct?> lookupCatalogProductByName(String name) async {
     return _productCatalog.findByName(name);
+  }
+
+  Future<void> refreshCatalogProductMetadata(String productId) async {
+    final original = _productCatalog
+        .allProducts()
+        .where((p) => p.id == productId)
+        .firstOrNull;
+    final barcode = original?.barcode;
+    if (barcode == null) return;
+    try {
+      final result = await _lookupService.lookupByBarcode(barcode);
+      if (result == null || result.barcode != barcode) return;
+      final products = _productCatalog.allProducts();
+      final current = products.where((p) => p.id == productId).firstOrNull;
+      if (current == null || current.barcode != barcode) return;
+      await _productCatalog.replaceAllProducts(
+        products
+            .map(
+              (p) => p.id != productId
+                  ? p
+                  : p.copyWith(
+                      photo: result.photo,
+                      referencePrices: result.referencePrices,
+                      updatedAt: DateTime.now(),
+                    ),
+            )
+            .toList(),
+      );
+      notifyListeners();
+    } catch (_) {
+      // Existing local product metadata remains usable while offline.
+    }
   }
 
   Future<void> saveDraftToCatalog(ShoppingItemDraft draft) async {

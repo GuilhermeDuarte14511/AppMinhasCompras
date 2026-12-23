@@ -385,11 +385,7 @@ class _SharedInviteSheetState extends State<_SharedInviteSheet> {
                                           vertical: 14,
                                         ),
                                         decoration: BoxDecoration(
-                                          color:
-                                              colors.brightness ==
-                                                  Brightness.light
-                                              ? const Color(0xFFF6FBF2)
-                                              : colors.surfaceContainerLow,
+                                          color: colors.surfaceContainerLow,
                                           border: Border.all(
                                             color: colors.outlineVariant,
                                           ),
@@ -613,14 +609,14 @@ class _SharedInviteSheetState extends State<_SharedInviteSheet> {
     final theme = Theme.of(context);
     final owner = uid == list.ownerUid;
     final current = uid == widget.currentUid;
-    final shortUid = uid.length <= 6
-        ? uid
-        : '...${uid.substring(uid.length - 6)}';
     final label = current
         ? (owner ? 'Você (dono)' : 'Você (membro)')
         : owner
         ? 'Dono'
         : 'Membro';
+    final subtitle = owner
+        ? 'Gerencia convites e membros'
+        : 'Acesso à lista compartilhada';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
@@ -642,7 +638,7 @@ class _SharedInviteSheetState extends State<_SharedInviteSheet> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text('uid: $shortUid', style: theme.textTheme.bodySmall),
+                Text(subtitle, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -1671,37 +1667,54 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                     _expandedHeaderSection == _SharedHeaderSection.summary,
                 onToggle: () =>
                     _toggleHeaderSection(_SharedHeaderSection.summary),
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SharedMetricCard(
-                      icon: Icons.attach_money_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Total planejado',
                       value: formatCurrency(totalValue),
                     ),
-                    SharedMetricCard(
-                      icon: Icons.shopping_cart_checkout_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Valor pego',
                       value: formatCurrency(pickedValue),
                     ),
-                    SharedMetricCard(
-                      icon: Icons.pending_actions_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Falta pegar',
                       value: formatCurrency(remainingValue),
                     ),
-                    SharedMetricCard(
-                      icon: Icons.check_circle_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Pegos',
                       value: formatItemCount(purchasedCount),
                     ),
-                    SharedMetricCard(
-                      icon: Icons.playlist_add_check_circle_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Pendentes',
                       value: formatItemCount(pendingCount),
                     ),
-                    SharedMetricCard(
-                      icon: Icons.inventory_2_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Total de itens',
                       value: formatItemCount(items.length),
                     ),
@@ -1716,41 +1729,47 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                 onToggle: () =>
                     _toggleHeaderSection(_SharedHeaderSection.budget),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        SharedMetricCard(
-                          icon: Icons.account_balance_wallet_rounded,
-                          label: 'Orçamento',
-                          value: derivedList.hasBudget
-                              ? formatCurrency(derivedList.budget ?? 0)
-                              : 'Não definido',
-                        ),
-                        SharedMetricCard(
-                          icon: derivedList.isOverBudget
-                              ? Icons.warning_amber_rounded
-                              : Icons.savings_rounded,
-                          label: derivedList.isOverBudget ? 'Excesso' : 'Saldo',
-                          value: derivedList.hasBudget
-                              ? formatCurrency(
-                                  derivedList.isOverBudget
-                                      ? derivedList.overBudgetAmount
-                                      : max(0, derivedList.budgetRemaining),
-                                )
-                              : 'Não definido',
-                        ),
-                      ],
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
+                      label: 'Orçamento',
+                      value: derivedList.hasBudget
+                          ? formatCurrency(derivedList.budget ?? 0)
+                          : 'Não definido',
+                    ),
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
+                      label: derivedList.isOverBudget ? 'Excesso' : 'Saldo',
+                      value: derivedList.hasBudget
+                          ? formatCurrency(
+                              derivedList.isOverBudget
+                                  ? derivedList.overBudgetAmount
+                                  : max(0, derivedList.budgetRemaining),
+                            )
+                          : 'Não definido',
+                      valueColor: derivedList.isOverBudget
+                          ? Theme.of(context).colorScheme.error
+                          : null,
                     ),
                     const SizedBox(height: 10),
-                    SharedActionChip(
-                      icon: Icons.edit_rounded,
-                      text: list.hasBudget
-                          ? 'Editar orçamento'
-                          : 'Definir orçamento',
-                      onTap: isReadOnly ? null : () => _openBudgetEditor(list),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SharedActionChip(
+                        icon: Icons.edit_rounded,
+                        text: list.hasBudget
+                            ? 'Editar orçamento'
+                            : 'Definir orçamento',
+                        onTap: isReadOnly
+                            ? null
+                            : () => _openBudgetEditor(list),
+                      ),
                     ),
                   ],
                 ),
@@ -1764,35 +1783,36 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                 onToggle: () =>
                     _toggleHeaderSection(_SharedHeaderSection.balances),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        SharedMetricCard(
-                          icon: Icons.payments_rounded,
-                          label: 'Total de saldos',
-                          value: derivedList.hasPaymentBalances
-                              ? formatCurrency(derivedList.paymentBalancesTotal)
-                              : 'Não definido',
-                        ),
-                        SharedMetricCard(
-                          icon: derivedList.uncoveredAmount > 0
-                              ? Icons.error_outline_rounded
-                              : Icons.check_circle_rounded,
-                          label: derivedList.uncoveredAmount > 0
-                              ? 'Falta cobrir'
-                              : 'Coberto',
-                          value: derivedList.hasPaymentBalances
-                              ? formatCurrency(
-                                  derivedList.uncoveredAmount > 0
-                                      ? derivedList.uncoveredAmount
-                                      : derivedList.coveredAmount,
-                                )
-                              : 'Não definido',
-                        ),
-                      ],
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
+                      label: 'Total de saldos',
+                      value: derivedList.hasPaymentBalances
+                          ? formatCurrency(derivedList.paymentBalancesTotal)
+                          : 'Não definido',
+                    ),
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
+                      label: derivedList.uncoveredAmount > 0
+                          ? 'Falta cobrir'
+                          : 'Coberto',
+                      value: derivedList.hasPaymentBalances
+                          ? formatCurrency(
+                              derivedList.uncoveredAmount > 0
+                                  ? derivedList.uncoveredAmount
+                                  : derivedList.coveredAmount,
+                            )
+                          : 'Não definido',
+                      valueColor: derivedList.uncoveredAmount > 0
+                          ? Theme.of(context).colorScheme.error
+                          : null,
                     ),
                     if (derivedList.hasPaymentBalances) ...[
                       const SizedBox(height: 10),
@@ -1803,15 +1823,18 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                         );
                       }),
                     ],
-                    const SizedBox(height: 2),
-                    SharedActionChip(
-                      icon: Icons.account_balance_wallet_rounded,
-                      text: list.hasPaymentBalances
-                          ? 'Editar saldos'
-                          : 'Definir saldos',
-                      onTap: isReadOnly
-                          ? null
-                          : () => _openPaymentBalancesEditor(list),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SharedActionChip(
+                        icon: Icons.account_balance_wallet_rounded,
+                        text: list.hasPaymentBalances
+                            ? 'Editar saldos'
+                            : 'Definir saldos',
+                        onTap: isReadOnly
+                            ? null
+                            : () => _openPaymentBalancesEditor(list),
+                      ),
                     ),
                   ],
                 ),
@@ -1825,26 +1848,30 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                 onToggle: () =>
                     _toggleHeaderSection(_SharedHeaderSection.reminder),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SharedMetricCard(
-                      icon: list.reminder == null
-                          ? Icons.notifications_off_rounded
-                          : Icons.notifications_active_rounded,
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    SharedDetailRow(
                       label: 'Status',
                       value: list.reminder == null
                           ? 'Sem lembrete'
                           : formatDateTime(list.reminder!.scheduledAt),
                     ),
                     const SizedBox(height: 10),
-                    SharedActionChip(
-                      icon: Icons.notifications_active_rounded,
-                      text: list.reminder == null
-                          ? 'Definir lembrete'
-                          : 'Editar lembrete',
-                      onTap: isReadOnly
-                          ? null
-                          : () => _openReminderEditor(list),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SharedActionChip(
+                        icon: Icons.notifications_active_rounded,
+                        text: list.reminder == null
+                            ? 'Definir lembrete'
+                            : 'Editar lembrete',
+                        onTap: isReadOnly
+                            ? null
+                            : () => _openReminderEditor(list),
+                      ),
                     ),
                   ],
                 ),
@@ -1886,6 +1913,11 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
             return StreamBuilder<List<SharedShoppingItem>>(
               stream: widget.repository.watchListItems(list.id),
               builder: (context, itemsSnapshot) {
+                final isItemsLoading =
+                    itemsSnapshot.connectionState == ConnectionState.waiting &&
+                    !itemsSnapshot.hasData;
+                final hasItemsError =
+                    itemsSnapshot.hasError && !itemsSnapshot.hasData;
                 final allItems =
                     itemsSnapshot.data ?? const <SharedShoppingItem>[];
                 final normalizedQuery = normalizeQuery(_searchQuery);
@@ -1903,7 +1935,7 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                     .length;
                 final purchasedItemsCount = allItems.length - pendingItemsCount;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) {
+                  if (!mounted || isItemsLoading || hasItemsError) {
                     return;
                   }
                   _maybeWarnBudget(listModel);
@@ -1927,6 +1959,11 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                               : () => _openInviteDialog(list),
                           icon: const Icon(Icons.qr_code_rounded),
                         ),
+                      IconButton(
+                        tooltip: 'Renomear lista',
+                        onPressed: _busy ? null : () => _renameSharedList(list),
+                        icon: const Icon(Icons.edit_rounded),
+                      ),
                       PopupMenuButton<String>(
                         tooltip: 'Mais ações',
                         onSelected: (value) {
@@ -1976,11 +2013,6 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                             ),
                         ],
                       ),
-                      IconButton(
-                        tooltip: 'Renomear lista',
-                        onPressed: _busy ? null : () => _renameSharedList(list),
-                        icon: const Icon(Icons.edit_rounded),
-                      ),
                     ],
                   ),
                   bottomNavigationBar: isReadOnly
@@ -2018,7 +2050,7 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                         SliverToBoxAdapter(
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 600),
+                              constraints: const BoxConstraints(maxWidth: 1080),
                               child: Padding(
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
@@ -2031,22 +2063,6 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     _buildListHeader(context, list, allItems),
-                                    if (!isReadOnly) ...[
-                                      const SizedBox(height: 8),
-                                      OutlinedButton.icon(
-                                        onPressed: _busy
-                                            ? null
-                                            : () => _finalizeSharedList(
-                                                list,
-                                                allItems,
-                                              ),
-                                        icon: const Icon(
-                                          Icons.shopping_bag_outlined,
-                                          size: 18,
-                                        ),
-                                        label: const Text('Fechar compra'),
-                                      ),
-                                    ],
                                     const SizedBox(height: 12),
                                     SharedItemsToolbar(
                                       controller: _searchController,
@@ -2072,7 +2088,38 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                             ),
                           ),
                         ),
-                        if (allItems.isEmpty || visibleItems.isEmpty)
+                        if (isItemsLoading)
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 48,
+                              ),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircularProgressIndicator(),
+                                    SizedBox(height: 16),
+                                    Text('Carregando itens...'),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (hasItemsError)
+                          SliverToBoxAdapter(
+                            child: SharedItemsEmptyState(
+                              key: const ValueKey<String>('shared-items-error'),
+                              icon: Icons.error_outline_rounded,
+                              title: 'Não foi possível carregar os itens',
+                              description:
+                                  'Verifique sua conexão e tente novamente.',
+                              primaryActionLabel: 'Tentar novamente',
+                              onPrimaryAction: () => setState(() {}),
+                            ),
+                          )
+                        else if (allItems.isEmpty || visibleItems.isEmpty)
                           SliverToBoxAdapter(
                             child: allItems.isEmpty
                                 ? const SharedItemsEmptyState(
@@ -2142,7 +2189,7 @@ class _SharedListEditorPageState extends State<SharedListEditorPage> {
                               return Center(
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
-                                    maxWidth: 600,
+                                    maxWidth: 1080,
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(

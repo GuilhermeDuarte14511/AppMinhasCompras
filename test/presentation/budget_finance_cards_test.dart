@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lista_compras_material/src/application/finance_integration.dart';
 import 'package:lista_compras_material/src/domain/models_and_utils.dart';
@@ -6,6 +7,15 @@ import 'package:lista_compras_material/src/presentation/dialogs/budget_editor_di
 import 'package:lista_compras_material/src/presentation/dialogs/list_name_dialog.dart';
 
 void main() {
+  setUpAll(() async {
+    for (final font in {
+      'MercadoPublicSans': 'assets/fonts/PublicSans.ttf',
+      'MercadoNewsreader': 'assets/fonts/Newsreader.ttf',
+      'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
+    }.entries) {
+      await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
+    }
+  });
   testWidgets('salvar orçamento mantém as duas fontes e seus vínculos', (
     tester,
   ) async {
@@ -58,23 +68,9 @@ void main() {
       onResult: (value) => result = value,
     );
     await tester.enterText(find.byKey(const Key('budget_field')), '81400');
-    await tester.ensureVisible(find.text('Selecionar cartões'));
-    await tester.tap(find.text('Selecionar cartões'));
-    await tester.pumpAndSettle();
-    expect(find.text('Saldos de pagamento'), findsOneWidget);
-    for (final name in ['Pluxee momo', 'VA ALELO']) {
-      await tester.ensureVisible(find.text('Novo saldo'));
-      await tester.tap(find.text('Novo saldo'));
-      await tester.pumpAndSettle();
-      expect(find.text('Meios do Minhas Finanças'), findsOneWidget);
-      await tester.tap(find.text(name));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Usar nesta lista'));
-      await tester.pumpAndSettle();
-    }
-    expect(repository.workspaceLoads, greaterThanOrEqualTo(2));
-    await tester.tap(find.widgetWithText(FilledButton, 'Salvar').hitTestable());
-    await tester.pumpAndSettle();
+    await _selectTwoCards(tester);
+    expect(find.text('Saldos de pagamento'), findsNothing);
+    expect(repository.workspaceLoads, 1);
     await tester.tap(find.widgetWithText(FilledButton, 'Salvar').hitTestable());
     await tester.pumpAndSettle();
     expect(result?.value, 814);
@@ -153,28 +149,149 @@ void main() {
         814,
         80,
       ]);
-      expect(repository.workspaceLoads, greaterThanOrEqualTo(2));
+      expect(repository.workspaceLoads, 1);
       expect(repository.submittedPurchases, 0);
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'refresh keeps amounts and rejects reduced funds until corrected',
+    (tester) async {
+      final repository = _BudgetFinanceRepository();
+      BudgetEditorResult? result;
+      await _openBudget(
+        tester,
+        repository: repository,
+        onResult: (value) => result = value,
+      );
+      await tester.tap(find.byKey(const Key('finance_source_pluxee-id')));
+      await tester.pumpAndSettle();
+      final amount = find.byKey(const Key('finance_amount_pluxee-id'));
+      await tester.enterText(amount, '20000');
+      await tester.enterText(find.byKey(const Key('budget_field')), '30000');
+      repository.pluxeeCents = 15000;
+      await tester.ensureVisible(find.text('Atualizar saldos'));
+      await tester.tap(find.text('Atualizar saldos'));
+      await tester.pumpAndSettle();
+      expect(repository.workspaceLoads, 2);
+      expect(
+        tester.widget<TextFormField>(amount).controller?.text ??
+            tester.widget<TextFormField>(amount).initialValue,
+        contains('200,00'),
+      );
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Salvar').hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      expect(find.text('O valor supera o saldo disponível.'), findsOneWidget);
+      await tester.ensureVisible(amount);
+      await tester.enterText(amount, '10000');
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Salvar').hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      expect(result?.value, 300);
+      expect(result?.paymentBalances?.single.amount, 100);
+    },
+  );
+
+  testWidgets(
+    'zero balance cannot be selected and endpoint error preserves manual budget',
+    (tester) async {
+      final repository = _BudgetFinanceRepository()..pluxeeCents = 0;
+      BudgetEditorResult? result;
+      await _openBudget(
+        tester,
+        repository: repository,
+        onResult: (value) => result = value,
+      );
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.byKey(const Key('finance_source_pluxee-id')),
+            )
+            .onChanged,
+        isNull,
+      );
+      repository.fail = true;
+      await tester.tap(find.text('Atualizar saldos'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Não foi possível atualizar os saldos. Tente novamente.'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(const Key('budget_field')), '30000');
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Salvar').hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      expect(result?.value, 300);
+      expect(result?.paymentBalances, isEmpty);
+    },
+  );
+  testWidgets('unified budget visual reference shows two inline allocations', (
+    tester,
+  ) async {
+    final repository = _BudgetFinanceRepository();
+    await _openBudget(tester, repository: repository, onResult: (_) {});
+    await _selectTwoCards(tester);
+    await tester.enterText(
+      find.byKey(const Key('finance_amount_pluxee-id')),
+      '20000',
+    );
+    await tester.enterText(
+      find.byKey(const Key('finance_amount_alelo-id')),
+      '5000',
+    );
+    await tester.enterText(find.byKey(const Key('budget_field')), '30000');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 1000),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/budget_unified_390.png'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact dark keyboard keeps save reachable without overflow', (
+    tester,
+  ) async {
+    await _openBudget(
+      tester,
+      repository: _BudgetFinanceRepository(),
+      onResult: (_) {},
+      dark: true,
+      scale: 1.5,
+    );
+    await _selectTwoCards(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.widgetWithText(FilledButton, 'Salvar').hitTestable(),
+      findsOneWidget,
+    );
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/budget_unified_dark_320.png'),
+    );
+  });
 }
 
 Future<void> _selectTwoCards(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Selecionar cartões').hitTestable());
-  await tester.tap(find.text('Selecionar cartões').hitTestable());
-  await tester.pumpAndSettle();
-  for (final name in ['Pluxee momo', 'VA ALELO']) {
-    await tester.ensureVisible(find.text('Novo saldo').hitTestable());
-    await tester.tap(find.text('Novo saldo').hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(name).hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Usar nesta lista').hitTestable());
+  for (final id in ['pluxee-id', 'alelo-id']) {
+    final checkbox = find.byKey(Key('finance_source_$id'));
+    await tester.ensureVisible(checkbox);
+    await tester.tap(checkbox);
     await tester.pumpAndSettle();
   }
-  await tester.tap(find.widgetWithText(FilledButton, 'Salvar').hitTestable());
-  await tester.pumpAndSettle();
 }
 
 Future<void> _openBudget(
@@ -182,6 +299,8 @@ Future<void> _openBudget(
   required _BudgetFinanceRepository repository,
   List<PaymentBalance> initialPaymentBalances = const [],
   required ValueChanged<BudgetEditorResult?> onResult,
+  bool dark = false,
+  double scale = 1,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -189,6 +308,16 @@ Future<void> _openBudget(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: dark
+          ? ThemeData.dark(useMaterial3: true)
+          : ThemeData(useMaterial3: true),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
@@ -211,21 +340,24 @@ Future<void> _openBudget(
 
 class _BudgetFinanceRepository implements FinanceIntegrationRepository {
   int workspaceLoads = 0;
+  int pluxeeCents = 81400;
+  bool fail = false;
   int submittedPurchases = 0;
 
   @override
   Future<FinanceWorkspace> loadWorkspace() async {
     workspaceLoads++;
+    if (fail) throw StateError("offline");
     return FinanceWorkspace(
       householdId: 'household-id',
       householdName: 'Casa',
       cards: const [],
-      paymentSources: const [
+      paymentSources: [
         FinancePaymentSource(
           id: 'pluxee-id',
           kind: FinancePaymentSourceKind.foodVoucher,
           name: 'Pluxee momo',
-          availableCents: 81400,
+          availableCents: pluxeeCents,
           colorHex: '#176B4B',
         ),
         FinancePaymentSource(

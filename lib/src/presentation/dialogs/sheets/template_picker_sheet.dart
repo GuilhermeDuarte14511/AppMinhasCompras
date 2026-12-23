@@ -18,7 +18,7 @@ Future<ShoppingListModel?> showTemplatePickerSheet(
     backgroundColor: theme.colorScheme.surface,
     constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     clipBehavior: Clip.antiAlias,
     builder: (context) => Theme(
@@ -51,7 +51,7 @@ class _TemplatePickerSheet extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12, bottom: 4),
               child: Center(
                 child: Container(
-                  width: 40,
+                  width: 36,
                   height: 4,
                   decoration: BoxDecoration(
                     color: colors.outlineVariant,

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../application/ports.dart';
+import 'imported_product_name.dart';
 import '../../domain/classifications.dart';
 import '../../domain/models_and_utils.dart';
 
@@ -77,7 +78,7 @@ class _OpenFactsProductLookupService implements ProductLookupService {
         String
       >{
         'fields':
-            'product_name,product_name_pt,product_name_br,generic_name,generic_name_pt,generic_name_br,brands,categories,categories_tags,categories_hierarchy',
+            'product_name,product_name_pt,product_name_br,generic_name,generic_name_pt,generic_name_br,brands,quantity,image_front_url,categories,categories_tags,categories_hierarchy',
       });
 
       final response = await client
@@ -116,7 +117,7 @@ class _OpenFactsProductLookupService implements ProductLookupService {
       }
       final product = Map<String, dynamic>.from(productRaw);
 
-      final name = _pickFirstNonEmpty(<String?>[
+      final baseName = _pickFirstNonEmpty(<String?>[
         _readString(product['product_name_pt']),
         _readString(product['product_name_br']),
         _readString(product['product_name']),
@@ -125,6 +126,11 @@ class _OpenFactsProductLookupService implements ProductLookupService {
         _readString(product['generic_name']),
         _readString(product['brands']),
       ]);
+      final name = buildImportedProductName(
+        baseName,
+        brands: _readString(product['brands']),
+        quantity: _readString(product['quantity']),
+      );
       final category = _extractCategory(product);
 
       if ((name == null || name.isEmpty) && category == null) {
@@ -136,6 +142,13 @@ class _OpenFactsProductLookupService implements ProductLookupService {
         barcode: sanitized,
         name: name,
         category: category,
+        photo: ProductPhoto.fromJson({
+          'url': product['image_front_url'],
+          'sourceName': _source == ProductLookupSource.openFoodFacts
+              ? 'Open Food Facts'
+              : 'Open Products Facts',
+          'sourceUrl': 'https://$_host/product/$sanitized',
+        }),
       );
     } catch (_) {
       return null;

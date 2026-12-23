@@ -146,8 +146,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Modo offline'), 200);
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(find.text('Rever Onboarding'), 200);
-      expect(find.text('Rever Onboarding'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Ver tutorial inicial'), 200);
+      expect(find.text('Ver tutorial inicial'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

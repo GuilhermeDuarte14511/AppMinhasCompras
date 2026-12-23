@@ -100,6 +100,7 @@ Future<String?> showBarcodeScannerSheet(BuildContext context) {
     backgroundColor: editorialWorkspaceTheme(
       Theme.of(context),
     ).colorScheme.surface,
+    constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
@@ -557,12 +558,20 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                       ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
                       child: Row(
                         children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                'Leitor de código',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 24,
+                                ),
+                              ),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Fechar',
                             constraints: const BoxConstraints(
@@ -572,19 +581,6 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                             onPressed: () => Navigator.pop(context),
                             icon: const Icon(Icons.close),
                           ),
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                'Leitor de código',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontSize: 24,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 48),
                         ],
                       ),
                     ),

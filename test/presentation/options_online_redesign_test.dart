@@ -93,7 +93,7 @@ void main() {
         );
       }
       await tester.scrollUntilVisible(find.text('Minhas Finanças'), 250);
-      await tester.scrollUntilVisible(find.text('Rever Onboarding'), 250);
+      await tester.scrollUntilVisible(find.text('Ver tutorial inicial'), 250);
       expect(tester.takeException(), isNull);
     },
   );

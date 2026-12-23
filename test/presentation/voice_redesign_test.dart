@@ -44,8 +44,8 @@ void main() {
     expect(find.text('Ouvindo… toque para parar'), findsOneWidget);
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Analisar itens'),
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Analisar itens'),
           )
           .onPressed,
       isNull,
@@ -106,8 +106,8 @@ void main() {
       expect(find.textContaining(entry.value), findsOneWidget);
       expect(
         tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Analisar itens'),
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Analisar itens'),
             )
             .onPressed,
         isNotNull,
@@ -187,7 +187,7 @@ void main() {
     await _open(tester, transcript: 'um leite');
     await tester.ensureVisible(find.text('Analisar itens'));
     final action = tester.getBottomRight(
-      find.widgetWithText(OutlinedButton, 'Analisar itens'),
+      find.widgetWithText(FilledButton, 'Analisar itens'),
     );
     expect(action.dy, lessThanOrEqualTo(528));
     expect(tester.takeException(), isNull);

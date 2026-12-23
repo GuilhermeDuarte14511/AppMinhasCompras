@@ -146,4 +146,34 @@ foreach ($type in @('lists', 'purchaseHistory', 'catalog', 'pantry')) {
   $badMarkerUri = "$documentsUrl/users/$($owner.uid)/sync_deletions/$($type)_invalid-$(New-Guid)"
   Assert-Response (Request-Json PATCH $badMarkerUri $marker $owner.token) @(403) "$type marker ID must match entity ID"
 }
+$photoProductId = "photo-$(New-Guid)"
+$photoProductUri = "$documentsUrl/users/$($owner.uid)/catalog/$photoProductId"
+$photoFields = New-EntityFields 'catalog' $photoProductId 'Pao de alho Santa Massa 400g'
+$photoFields.photo = @{ mapValue = @{ fields = @{
+  url = String-Field 'https://images.openfoodfacts.org/bread.jpg'
+  sourceName = String-Field 'Open Food Facts'
+  sourceUrl = String-Field 'https://world.openfoodfacts.org/product/7898067340404'
+} } }
+$photoFields.referencePrices = @{ arrayValue = @{ values = @(@{ mapValue = @{ fields = @{
+  price = @{ doubleValue = 12.9 }
+  currency = String-Field 'BRL'
+  observedAt = String-Field '2026-10-14'
+  sourceUrl = String-Field 'https://prices.openfoodfacts.org/prices/123'
+} } }) } }
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(200) 'owner can save photo and dated BRL references'
+$photoFields.referencePrices.arrayValue.values[0].mapValue.fields.pricePer = String-Field 'KILOGRAM'
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(200) 'reference can identify a kilogram price'
+$photoFields.referencePrices.arrayValue.values[0].mapValue.fields.pricePer = String-Field 'LITER'
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(403) 'unknown reference price unit is rejected'
+$photoFields.referencePrices.arrayValue.values[0].mapValue.fields.pricePer = Null-Field
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(200) 'reference may have unspecified unit'
+Assert-Response (Request-Json GET $photoProductUri $null $adversary.token) @(403) 'photo catalog remains private'
+$photoFields.photo.mapValue.fields.url = String-Field 'http://unsafe.example/image.jpg'
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(403) 'non-HTTPS photo is rejected'
+$photoFields.photo = Null-Field
+$photoFields.referencePrices.arrayValue.values[0].mapValue.fields.currency = String-Field 'EUR'
+Assert-Response (Request-Json PATCH $photoProductUri @{fields=$photoFields} $owner.token) @(403) 'non-BRL reference is rejected'
+foreach($internalCollection in @('internal_product_lookup','internal_product_quotas')) {
+  Assert-Response (Request-Json PATCH "$documentsUrl/$internalCollection/7898067340404" @{fields=@{value=String-Field 'forged'}} $owner.token) @(403) "$internalCollection cannot be written by clients"
+}
 Write-Host "Private CRUD rules: $script:passed assertions passed."

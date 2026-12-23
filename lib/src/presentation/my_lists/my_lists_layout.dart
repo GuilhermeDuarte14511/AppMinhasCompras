@@ -57,7 +57,7 @@ class MyListsLayout extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 390),
+        constraints: const BoxConstraints(maxWidth: 760),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           child: Column(
@@ -83,6 +83,9 @@ class MyListsLayout extends StatelessWidget {
                             '${formatCountLabel(open, 'lista aberta', 'listas abertas')} · Prev. ${formatCurrency(pending)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -94,8 +97,7 @@ class MyListsLayout extends StatelessWidget {
                       icon: const Icon(Icons.add, size: 14),
                       label: const Text('Nova lista'),
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
                   ],
@@ -179,21 +181,26 @@ class MyListsLayout extends StatelessWidget {
                               selected: filter == value,
                               showCheckmark: false,
                               onSelected: (_) => onFilter(value),
-                              selectedColor: const Color(0xFF365943),
+                              selectedColor: colors.primary,
                               backgroundColor: colors.surface,
                               side: BorderSide(
                                 color: filter == value
-                                    ? const Color(0xFF365943)
+                                    ? colors.primary
                                     : colors.outlineVariant,
                               ),
                               visualDensity: VisualDensity.compact,
-                              shape: const StadiumBorder(),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               label: Text(
                                 '${labels[value]} (${counts[value]})',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: filter == value
-                                      ? Colors.white
+                                      ? colors.onPrimary
                                       : colors.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ),
@@ -217,6 +224,7 @@ class MyListsLayout extends StatelessWidget {
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontSize: 11,
                           letterSpacing: .8,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),

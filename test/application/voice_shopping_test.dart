@@ -331,8 +331,12 @@ void main() {
       expect(result.items, hasLength(2));
       expect(result.items.first.quantity, 3);
       expect(result.items.first.unitPrice, 5.49);
-      expect(result.items.first.priceHistory, hasLength(2));
-      expect(result.items.first.priceHistory.last.recordedAt, recordedAt);
+      expect(result.items.first.priceHistory, hasLength(1));
+      expect(
+        result.items.first.priceHistory.last.recordedAt,
+        DateTime(2026, 7, 10),
+      );
+      expect(result.items.last.priceHistory, isEmpty);
       expect(result.items.last.name, 'Sabonete');
       expect(result.items.last.quantity, 3);
     });

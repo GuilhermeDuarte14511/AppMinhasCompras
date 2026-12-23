@@ -633,24 +633,6 @@ class _ShoppingListEditorPageState extends State<ShoppingListEditorPage> {
     final items = [..._list.items];
     final index = items.indexWhere((item) => item.id == existing.id);
     if (index != -1) {
-      final history = [...existing.priceHistory];
-      if (history.isEmpty) {
-        history.add(
-          PriceHistoryEntry(
-            price: existing.unitPrice,
-            recordedAt: DateTime.now(),
-          ),
-        );
-      }
-      final shouldAddHistory =
-          history.isEmpty ||
-          (history.last.price - draft.unitPrice).abs() > 0.0001;
-      if (shouldAddHistory) {
-        history.add(
-          PriceHistoryEntry(price: draft.unitPrice, recordedAt: DateTime.now()),
-        );
-      }
-
       items[index] = existing.copyWith(
         name: draft.name,
         quantity: draft.quantity,
@@ -658,7 +640,7 @@ class _ShoppingListEditorPageState extends State<ShoppingListEditorPage> {
         barcode: draft.barcode,
         category: draft.category,
         isPurchased: draft.isPurchased,
-        priceHistory: history,
+        priceHistory: existing.priceHistory,
       );
     }
 
@@ -727,14 +709,7 @@ class _ShoppingListEditorPageState extends State<ShoppingListEditorPage> {
       barcode: draft.barcode,
       category: draft.category,
       isPurchased: draft.isPurchased,
-      priceHistory: draft.unitPrice > 0
-          ? [
-              PriceHistoryEntry(
-                price: draft.unitPrice,
-                recordedAt: DateTime.now(),
-              ),
-            ]
-          : const <PriceHistoryEntry>[],
+      priceHistory: const <PriceHistoryEntry>[],
     );
   }
 
@@ -1475,6 +1450,7 @@ class _ShoppingListEditorPageState extends State<ShoppingListEditorPage> {
       list: _list,
       financeWorkspace: _financeWorkspace,
       financeLoadError: _financeLoadError,
+      refreshFinanceWorkspace: _financeIntegrationRepository.loadWorkspace,
     );
     if (!mounted || checkout == null) {
       return;
@@ -1823,35 +1799,122 @@ class _ShoppingListEditorPageState extends State<ShoppingListEditorPage> {
                         ),
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const ValueKey('editor_add_item'),
-                            onPressed: _openItemForm,
-                            icon: const Icon(
-                              Icons.add_shopping_cart_rounded,
-                              size: 18,
-                            ),
-                            label: const Text('Adicionar item'),
+                    child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
                           ),
+                          child: _list.items.isEmpty
+                              ? Row(
+                                  children: [
+                                    Expanded(
+                                      child: FilledButton.icon(
+                                        key: const ValueKey('editor_add_item'),
+                                        onPressed: _openItemForm,
+                                        icon: const Icon(
+                                          Icons.add_shopping_cart_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Adicionar item'),
+                                      ),
+                                    ),
+                                    if (widget.voiceRecognitionService != null)
+                                      IconButton(
+                                        tooltip: 'Adicionar produtos por voz',
+                                        onPressed: _openVoiceQuickAdd,
+                                        icon: const Icon(Icons.mic_outlined),
+                                      ),
+                                    IconButton(
+                                      tooltip: 'Importar cupom fiscal',
+                                      onPressed: _importFromFiscalReceipt,
+                                      icon: const Icon(
+                                        Icons.receipt_long_outlined,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        key: const ValueKey('editor_add_item'),
+                                        onPressed: _openItemForm,
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                          Icons.add_shopping_cart_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'Adicionar item',
+                                            maxLines: 1,
+                                            softWrap: false,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: FilledButton.icon(
+                                        key: const ValueKey(
+                                          'editor_market_mode',
+                                        ),
+                                        onPressed: _openMarketShoppingMode,
+                                        style: FilledButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                          Icons.shopping_cart_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'Modo compra',
+                                            maxLines: 1,
+                                            softWrap: false,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (widget.voiceRecognitionService != null)
+                                      IconButton(
+                                        tooltip: 'Adicionar produtos por voz',
+                                        visualDensity: VisualDensity.compact,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 44,
+                                          minHeight: 44,
+                                        ),
+                                        onPressed: _openVoiceQuickAdd,
+                                        icon: const Icon(Icons.mic_outlined),
+                                      ),
+                                    IconButton(
+                                      tooltip: 'Importar cupom fiscal',
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 44,
+                                        minHeight: 44,
+                                      ),
+                                      onPressed: _importFromFiscalReceipt,
+                                      icon: const Icon(
+                                        Icons.receipt_long_outlined,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                         ),
-                        if (widget.voiceRecognitionService != null)
-                          IconButton(
-                            tooltip: 'Adicionar produtos por voz',
-                            onPressed: _openVoiceQuickAdd,
-                            icon: const Icon(Icons.mic_outlined),
-                          ),
-                        IconButton(
-                          tooltip: 'Importar cupom fiscal',
-                          onPressed: _importFromFiscalReceipt,
-                          icon: const Icon(Icons.receipt_long_outlined),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

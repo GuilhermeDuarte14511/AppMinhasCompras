@@ -22,7 +22,11 @@ final class AppTokens {
   static const double space2Xl = 24;
 
   static const double controlHeight = 48;
-  static const double controlHeightLg = 54;
+  static const double controlHeightLg = 52;
+
+  static const List<FontFeature> tabularFeatures = <FontFeature>[
+    FontFeature.tabularFigures(),
+  ];
 
   static const Duration motionFast = Duration(milliseconds: 180);
   static const Duration motionMedium = Duration(milliseconds: 220);

@@ -134,6 +134,36 @@ class _FinanceIntegrationPageState extends State<FinanceIntegrationPage> {
 
   Future<void> _disconnect() async {
     if (_loading) return;
+    final message = _pendingCount > 0
+        ? (_pendingCount == 1
+              ? 'Há 1 lançamento pendente de envio. Desconectar agora pode impedir o envio automático dessa compra.'
+              : 'Há $_pendingCount lançamentos pendentes de envio. Desconectar agora pode impedir o envio automático dessas compras.')
+        : 'Tem certeza de que deseja desconectar o Minhas Finanças deste aparelho?';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Desconectar deste aparelho'),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Desconectar'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -215,12 +245,7 @@ class _FinanceIntegrationPageState extends State<FinanceIntegrationPage> {
           final colors = Theme.of(context).colorScheme;
           return Scaffold(
             appBar: AppBar(
-              title: _connected
-                  ? const Text('Minhas Finanças')
-                  : const Align(
-                      alignment: Alignment.centerRight,
-                      child: Text('Minhas Finanças'),
-                    ),
+              title: const Text('Minhas Finanças'),
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(1),
                 child: Divider(height: 1, color: colors.outlineVariant),
@@ -381,12 +406,8 @@ class _FinanceIntegrationPageState extends State<FinanceIntegrationPage> {
         FilledButton(
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
-            backgroundColor: theme.brightness == Brightness.dark
-                ? colors.primary
-                : const Color(0xFF365943),
-            foregroundColor: theme.brightness == Brightness.dark
-                ? colors.surface
-                : Colors.white,
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
             textStyle: theme.textTheme.labelLarge?.copyWith(fontSize: 15),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -612,6 +633,7 @@ class _FinancePaymentSourceTile extends StatelessWidget {
             style: body?.copyWith(
               color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           if (source.kind == FinancePaymentSourceKind.credit) ...[
@@ -623,12 +645,16 @@ class _FinancePaymentSourceTile extends StatelessWidget {
                 if (source.limitCents != null)
                   Text(
                     'Limite: ${formatCurrency(source.limitCents! / 100)}',
-                    style: body,
+                    style: body?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 if (source.usedCents != null)
                   Text(
                     'Fatura atual: ${formatCurrency(source.usedCents! / 100)}',
-                    style: body,
+                    style: body?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
               ],
             ),

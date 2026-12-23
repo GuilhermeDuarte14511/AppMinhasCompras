@@ -32,7 +32,7 @@ void main() {
       matchesGoldenFile('goldens/product_stitch_390.png'),
     );
   });
-  testWidgets('product updates price and history through existing dialog', (
+  testWidgets('product edits suggested price without recording a purchase', (
     tester,
   ) async {
     final store = await _open(tester);
@@ -43,8 +43,8 @@ void main() {
     await tester.pumpAndSettle();
     final product = store.catalogProducts.firstWhere((p) => p.id == 'coffee');
     expect(product.unitPrice, 21.9);
-    expect(product.priceHistory.length, 7);
-    expect(product.priceHistory.last.price, 21.9);
+    expect(product.priceHistory.length, 6);
+    expect(product.priceHistory.last.price, 18.9);
     expect(find.textContaining('21,90'), findsWidgets);
   });
   testWidgets('product without history or price shows actual empty states', (
@@ -87,6 +87,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Banana prata'), findsNothing);
     await tester.ensureVisible(
+      find.byTooltip('Alterar estado de Café especial torrado e moído 250g'),
+    );
+    await tester.tap(
+      find.byTooltip('Alterar estado de Café especial torrado e moído 250g'),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
       find.byKey(const ValueKey('pantry_status_coffee_in_stock')),
     );
     await tester.pumpAndSettle();
@@ -101,7 +108,7 @@ void main() {
     expect(find.text('Adicionar à lista'), findsNothing);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Acabou'));
+    await tester.tap(find.byKey(const ValueKey('pantry_filter_out_of_stock')));
     await tester.pumpAndSettle();
     expect(find.text('Café especial torrado e moído 250g'), findsNothing);
     expect(find.text('Banana prata'), findsOneWidget);

@@ -105,6 +105,7 @@ void main() {
       final repo = _Repository()..failDisconnect = true;
       await _open(tester, repo);
       await _tap(tester, 'Desconectar deste aparelho');
+      await _tap(tester, 'Desconectar');
       expect(
         find.text('Não foi possível desconectar. Tente novamente.'),
         findsOneWidget,
@@ -112,6 +113,7 @@ void main() {
       expect(repo.connected, isTrue);
       repo.failDisconnect = false;
       await _tap(tester, 'Desconectar deste aparelho');
+      await _tap(tester, 'Desconectar');
       expect(find.text('Conectar'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

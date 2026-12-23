@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models_and_utils.dart';
+import '../../core/utils/format_utils.dart';
 import '../../application/finance_integration.dart';
 import '../../data/finance_integration_dependencies.dart';
 import '../theme/editorial_workspace_theme.dart';
@@ -45,6 +46,7 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
       widget.financeRepository ?? createFinanceIntegrationRepository();
   late List<PaymentBalance> _balances = List.of(widget.initialPaymentBalances);
   final _formKey = GlobalKey<FormState>();
+  late bool _budgetAutomatic = widget.initialValue == null;
   final _formatter = BrlCurrencyInputFormatter();
   late final _controller = TextEditingController(
     text: widget.initialValue == null
@@ -86,107 +88,110 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 390),
+        constraints: const BoxConstraints(maxWidth: 390, maxHeight: 760),
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 8, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Orçamento da lista',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: 24,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Fechar',
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, size: 22),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 8, 12),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Orçamento da lista',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontSize: 24,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Fechar',
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              onPressed: () => Navigator.pop(context),
-                              icon: const Icon(Icons.close, size: 22),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Orçamento da lista',
-                              style: theme.textTheme.labelLarge,
+                            ExcludeSemantics(
+                              child: Text(
+                                'Orçamento da lista',
+                                style: theme.textTheme.labelLarge,
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            TextFormField(
-                              key: const Key('budget_field'),
-                              controller: _controller,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                _formatter,
-                              ],
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
+                            Semantics(
+                              label: 'Orçamento da lista',
+                              child: TextFormField(
+                                key: const Key('budget_field'),
+                                controller: _controller,
+                                onChanged: (_) => _budgetAutomatic = false,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.done,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  _formatter,
                                 ],
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'Orçamento da lista',
-                                floatingLabelBehavior:
-                                    FloatingLabelBehavior.never,
-                                hintText: 'R\$ 0,00',
-                                filled: true,
-                                fillColor: colors.surfaceContainerLowest,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(
-                                    color: colors.outlineVariant,
+                                decoration: InputDecoration(
+                                  hintText: 'R\$ 0,00',
+                                  filled: true,
+                                  fillColor: colors.surfaceContainerLowest,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(
-                                    color: colors.primary,
-                                    width: 2,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: BorderSide(
+                                      color: colors.outlineVariant,
+                                    ),
                                   ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: BorderSide(
+                                      color: colors.primary,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  errorMaxLines: 3,
+                                  contentPadding: const EdgeInsets.all(14),
                                 ),
-                                errorMaxLines: 3,
-                                contentPadding: const EdgeInsets.all(14),
+                                validator: (raw) {
+                                  final value =
+                                      BrlCurrencyInputFormatter.tryParse(
+                                        raw ?? '',
+                                      );
+                                  return value == null ||
+                                          !value.isFinite ||
+                                          value <= 0
+                                      ? 'Informe um valor válido.'
+                                      : null;
+                                },
+                                onFieldSubmitted: (_) => _save(),
                               ),
-                              validator: (raw) {
-                                final value =
-                                    BrlCurrencyInputFormatter.tryParse(
-                                      raw ?? '',
-                                    );
-                                return value == null ||
-                                        !value.isFinite ||
-                                        value <= 0
-                                    ? 'Informe um valor válido.'
-                                    : null;
-                              },
-                              onFieldSubmitted: (_) => _save(),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -197,10 +202,6 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
                               balances: _balances,
                               repository: _repository,
                               onChanged: (values) {
-                                final oldTotal = _balances.fold<double>(
-                                  0,
-                                  (sum, item) => sum + item.value,
-                                );
                                 final current =
                                     BrlCurrencyInputFormatter.tryParse(
                                       _controller.text,
@@ -211,8 +212,7 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
                                     0,
                                     (sum, item) => sum + item.value,
                                   );
-                                  if (current == null ||
-                                      (current - oldTotal).abs() < .005) {
+                                  if (current == null || _budgetAutomatic) {
                                     _controller.text = total > 0
                                         ? _formatter.formatValue(total)
                                         : '';
@@ -233,6 +233,28 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_balances.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Total reservado',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          Text(
+                            formatCurrency(
+                              _balances.fold<double>(
+                                0,
+                                (sum, entry) => sum + entry.amount,
+                              ),
+                            ),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 48),

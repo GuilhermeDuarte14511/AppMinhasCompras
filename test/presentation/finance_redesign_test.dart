@@ -102,6 +102,7 @@ void main() {
       await _tap(tester, 'Atualizar meios');
       expect(repo.loads, 3);
       await _tap(tester, 'Desconectar deste aparelho');
+      await _tap(tester, 'Desconectar');
       expect(repo.connected, isFalse);
       expect(find.text('Conexão removida deste dispositivo.'), findsOneWidget);
       expect(find.text('Conectar'), findsOneWidget);

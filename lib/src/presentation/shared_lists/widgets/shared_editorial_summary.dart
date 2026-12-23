@@ -79,7 +79,11 @@ class SharedEditorialSummary extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               formatCurrency(entry.$2),
-                              style: theme.textTheme.titleLarge,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ],
                         ),

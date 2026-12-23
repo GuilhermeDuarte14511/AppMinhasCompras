@@ -110,15 +110,18 @@ class ItemsToolsBar extends StatelessWidget {
                         '${filter.label} (${filter.count})',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: visibilityFilter == filter.value
-                              ? Colors.white
+                              ? colors.onPrimary
                               : colors.onSurfaceVariant,
                           fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       selected: visibilityFilter == filter.value,
                       showCheckmark: false,
-                      shape: const StadiumBorder(),
-                      selectedColor: const Color(0xFF365943),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      selectedColor: colors.primary,
                       backgroundColor: colors.surfaceContainerLow,
                       side: BorderSide.none,
                       visualDensity: VisualDensity.compact,

@@ -18,6 +18,7 @@ Future<void> showPendingDraftsReviewSheet(
   backgroundColor: editorialWorkspaceTheme(
     Theme.of(context),
   ).colorScheme.surface,
+  constraints: const BoxConstraints(maxWidth: 560),
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
   ),
@@ -86,9 +87,15 @@ class _PendingDraftsReviewSheetState extends State<_PendingDraftsReviewSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
                 child: Row(
                   children: [
+                    Expanded(
+                      child: Text(
+                        'Revisar itens',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
                     IconButton(
                       tooltip: 'Fechar revisão',
                       constraints: const BoxConstraints(
@@ -97,12 +104,6 @@ class _PendingDraftsReviewSheetState extends State<_PendingDraftsReviewSheet> {
                       ),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Revisar itens',
-                        style: theme.textTheme.titleLarge,
-                      ),
                     ),
                   ],
                 ),

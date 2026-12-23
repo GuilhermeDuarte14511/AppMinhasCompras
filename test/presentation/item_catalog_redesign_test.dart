@@ -90,6 +90,10 @@ void main() {
     'catalog category barcode price and search filters use real data',
     (tester) async {
       await _openCatalog(tester);
+      await tester.tap(find.text('Filtrar produtos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Filtrar categoria'));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(
           ValueKey('catalog_category_${ShoppingCategory.produce.key}'),
@@ -155,7 +159,9 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cadastrar produto'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, 'Item'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Produto'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Quantidade'), findsNothing);
+    expect(find.text('Já peguei este item'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets(

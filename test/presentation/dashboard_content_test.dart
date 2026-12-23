@@ -40,7 +40,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dash_action_new')));
     await tester.ensureVisible(find.text('Continuar compra'));
     await tester.tap(find.text('Continuar compra'));
-    await tester.tap(find.text('Abrir lista'));
+    await tester.ensureVisible(find.byTooltip('Abrir lista'));
+    await tester.tap(find.byTooltip('Abrir lista'));
     expect(calls, ['new', 'continue:week', 'open:week']);
     expect(find.text('1 de 2 itens comprados · 50%'), findsOneWidget);
   });

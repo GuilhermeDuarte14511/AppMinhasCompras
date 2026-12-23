@@ -34,13 +34,13 @@ class LoginFormView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark ? const Color(0xFF20231E) : const Color(0xFFFCFBF7);
-    final foreground = dark ? const Color(0xFFF3F1EB) : const Color(0xFF1B1C18);
-    final secondary = dark ? const Color(0xFFC4C9B4) : const Color(0xFF5B604F);
-    final outline = dark ? const Color(0xFF60685D) : const Color(0xFFC1C8C1);
-    final surface = dark ? const Color(0xFF30312D) : Colors.white;
-    final primary = dark ? const Color(0xFFA9D0B4) : const Color(0xFF1F412D);
+    final colors = Theme.of(context).colorScheme;
+    final background = colors.surface;
+    final foreground = colors.onSurface;
+    final secondary = colors.onSurfaceVariant;
+    final outline = colors.outlineVariant;
+    final surface = colors.surfaceContainerLowest;
+    final primary = colors.primary;
     final locked = isBusy || isGoogleBusy;
     final body = TextStyle(
       fontFamily: 'MercadoPublicSans',
@@ -74,17 +74,13 @@ class LoginFormView extends StatelessWidget {
           borderSide: BorderSide(color: primary, width: 2),
         ),
         errorBorder: border.copyWith(
-          borderSide: const BorderSide(color: Color(0xFFBA1A1A)),
+          borderSide: BorderSide(color: colors.error),
         ),
         focusedErrorBorder: border.copyWith(
-          borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
+          borderSide: BorderSide(color: colors.error, width: 2),
         ),
-        hintStyle: body.copyWith(
-          color: dark ? secondary : const Color(0xFF727972),
-        ),
-        errorStyle: label.copyWith(
-          color: dark ? const Color(0xFFFFB4AB) : const Color(0xFFBA1A1A),
-        ),
+        hintStyle: body.copyWith(color: secondary),
+        errorStyle: label.copyWith(color: colors.error),
       ),
     );
     final buttonStyle = OutlinedButton.styleFrom(
@@ -220,8 +216,8 @@ class LoginFormView extends StatelessWidget {
                               decoration: InputDecoration(
                                 hintText: 'Sua senha de acesso',
                                 suffixIconConstraints: const BoxConstraints(
-                                  minHeight: 44,
-                                  minWidth: 44,
+                                  minHeight: 48,
+                                  minWidth: 48,
                                 ),
                                 suffixIcon: IconButton(
                                   tooltip: obscurePassword
@@ -233,11 +229,11 @@ class LoginFormView extends StatelessWidget {
                                   icon: Icon(
                                     obscurePassword
                                         ? const IconData(
-                                            0xe8f5,
+                                            0xe8f4,
                                             fontFamily: 'MercadoSymbols',
                                           )
                                         : const IconData(
-                                            0xe8f4,
+                                            0xe8f5,
                                             fontFamily: 'MercadoSymbols',
                                           ),
                                   ),
@@ -251,8 +247,8 @@ class LoginFormView extends StatelessWidget {
                             FilledButton(
                               onPressed: locked ? null : onSignIn,
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF365943),
-                                foregroundColor: Colors.white,
+                                backgroundColor: primary,
+                                foregroundColor: colors.onPrimary,
                                 textStyle: body.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -260,7 +256,6 @@ class LoginFormView extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               child: isBusy
                                   ? const _LoginProgress(
@@ -275,9 +270,7 @@ class LoginFormView extends StatelessWidget {
                                   child: Divider(
                                     height: 16,
                                     thickness: 1,
-                                    color: dark
-                                        ? outline
-                                        : const Color(0xFFE2DED4),
+                                    color: outline,
                                   ),
                                 ),
                                 Padding(
@@ -286,20 +279,14 @@ class LoginFormView extends StatelessWidget {
                                   ),
                                   child: Text(
                                     'ou continue com',
-                                    style: label.copyWith(
-                                      color: dark
-                                          ? secondary
-                                          : const Color(0xFF727972),
-                                    ),
+                                    style: label.copyWith(color: secondary),
                                   ),
                                 ),
                                 Expanded(
                                   child: Divider(
                                     height: 16,
                                     thickness: 1,
-                                    color: dark
-                                        ? outline
-                                        : const Color(0xFFE2DED4),
+                                    color: outline,
                                   ),
                                 ),
                               ],
@@ -343,7 +330,7 @@ class LoginFormView extends StatelessWidget {
                                   Colors.transparent,
                                 ),
                                 minimumSize: const WidgetStatePropertyAll(
-                                  Size(double.infinity, 44),
+                                  Size(double.infinity, 48),
                                 ),
                               ),
                               child: const Text('Criar conta'),
@@ -372,9 +359,8 @@ class _PasswordResetLink extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      minimumSize: Size.zero,
+      minimumSize: const Size(0, 48),
       padding: EdgeInsets.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       textStyle: style,
     ),
     child: Text('Recuperar senha', style: style),

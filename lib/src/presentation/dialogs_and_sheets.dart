@@ -35,6 +35,7 @@ Future<List<ReplenishmentSuggestion>?> showReplenishmentSuggestionsSheet(
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: theme.colorScheme.surface,
+    constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
@@ -54,6 +55,7 @@ Future<FiscalReceiptReviewSubmission?> showFiscalReceiptImportSheet(
     useSafeArea: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(maxWidth: 560),
     builder: (context) => FiscalReceiptImportSheet(
       currentItems: currentItems,
       catalogProducts: catalogProducts,

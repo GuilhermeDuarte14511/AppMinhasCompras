@@ -15,7 +15,6 @@ import 'dialogs/sheets/item_unit_price_sheet.dart';
 import 'shopping_list_editor/widgets/market_payment_preview.dart';
 import 'market_mode/market_editorial_widgets.dart';
 import 'theme/app_tokens.dart';
-import 'utils/app_toast.dart';
 
 class ShoppingMarketModePage extends StatefulWidget {
   const ShoppingMarketModePage({
@@ -117,12 +116,30 @@ class _ShoppingMarketModePageState extends State<ShoppingMarketModePage> {
     }
     _session.updateItem(item.copyWith(isPurchased: isPurchased));
     HapticFeedback.selectionClick();
-    AppToast.show(
-      context,
-      message: isPurchased ? 'Item pego.' : 'Item pendente.',
-      type: AppToastType.success,
-      duration: const Duration(milliseconds: 900),
-    );
+    if (_showOnlyPending && isPurchased) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.fixed,
+          duration: const Duration(seconds: 3),
+          content: const Text('Item pego e ocultado.'),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () {
+              if (!mounted) return;
+              final current = _list.items
+                  .where((entry) => entry.id == item.id)
+                  .firstOrNull;
+              if (current != null) {
+                _session.updateItem(current.copyWith(isPurchased: false));
+                HapticFeedback.selectionClick();
+              }
+            },
+          ),
+        ),
+      );
+    }
   }
 
   void _changeQuantity(ShoppingItem item, int delta) {
@@ -131,6 +148,7 @@ class _ShoppingMarketModePageState extends State<ShoppingMarketModePage> {
       return;
     }
     final nextQuantity = max(1, item.quantity + delta);
+    HapticFeedback.selectionClick();
     _session.updateItem(item.copyWith(quantity: nextQuantity));
   }
 
@@ -212,24 +230,19 @@ class _ShoppingMarketModePageState extends State<ShoppingMarketModePage> {
                   ),
                 ],
               ),
-              actions: [
-                IconButton(
-                  tooltip: _showOnlyPending
-                      ? 'Mostrar todos os itens'
-                      : 'Mostrar apenas pendentes',
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    setState(() {
-                      _showOnlyPending = !_showOnlyPending;
-                    });
-                  },
-                  icon: Icon(
-                    _showOnlyPending
-                        ? Icons.visibility_rounded
-                        : Icons.visibility_off_rounded,
-                  ),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(3),
+                child: LinearProgressIndicator(
+                  value: _completion,
+                  minHeight: 3,
+                  color: _list.isOverBudget
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.primary,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.outlineVariant.withValues(alpha: 0.35),
                 ),
-              ],
+              ),
             ),
             body: AbsorbPointer(
               absorbing: _leaving,
@@ -450,79 +463,108 @@ class _ShoppingMarketModePageState extends State<ShoppingMarketModePage> {
             ),
             bottomNavigationBar: SafeArea(
               top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                'VALOR PEGO',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(fontSize: 10, letterSpacing: .8),
-                              ),
-                              Text(
-                                formatCurrency(
-                                  _list.items
-                                      .where((item) => item.isPurchased)
-                                      .fold<double>(
-                                        0,
-                                        (sum, item) => sum + item.subtotal,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'No carrinho',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(fontSize: 11),
+                                    ),
+                                    Text(
+                                      formatCurrency(
+                                        _list.items
+                                            .where((item) => item.isPurchased)
+                                            .fold<double>(
+                                              0,
+                                              (sum, item) =>
+                                                  sum + item.subtotal,
+                                            ),
                                       ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              FilledButton.icon(
+                                onPressed: _leaving ? null : _finishAndReturn,
+                                icon: const Icon(Icons.check, size: 16),
+                                label: Text(
+                                  _leaving ? 'Salvando…' : 'Concluir',
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        FilledButton.icon(
-                          onPressed: _leaving ? null : _finishAndReturn,
-                          icon: const Icon(Icons.check, size: 16),
-                          label: Text(_leaving ? 'Salvando…' : 'Concluir'),
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      children: [
-                        Semantics(
-                          liveRegion: true,
-                          child: _session.saveError != null
-                              ? _MarketModeInlineInfoBanner(
-                                  icon: Icons.error_outline,
-                                  message:
-                                      'Não foi possível salvar no aparelho.',
-                                  actionLabel: 'Tentar novamente',
-                                  onAction: _session.retrySave,
-                                )
-                              : Text(
-                                  _session.isSaving
-                                      ? 'Salvando…'
-                                      : 'Salvo no aparelho',
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            children: [
+                              Semantics(
+                                liveRegion: true,
+                                child: _session.saveError != null
+                                    ? _MarketModeInlineInfoBanner(
+                                        icon: Icons.error_outline,
+                                        message:
+                                            'Não foi possível salvar no aparelho.',
+                                        actionLabel: 'Tentar novamente',
+                                        onAction: _session.retrySave,
+                                      )
+                                    : Text(
+                                        _session.isSaving
+                                            ? 'Salvando…'
+                                            : 'Salvo no aparelho',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                              ),
+                              TextButton(
+                                onPressed: _leaving ? null : _editBalances,
+                                child: Text(
+                                  'Meios de pagamento',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                        ),
-                        TextButton(
-                          onPressed: _leaving ? null : _editBalances,
-                          child: Text(
-                            'Meios de pagamento',
-                            style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

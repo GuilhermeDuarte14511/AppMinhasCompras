@@ -16,6 +16,7 @@ Future<double?> showItemUnitPriceSheet(
   backgroundColor: editorialWorkspaceTheme(
     Theme.of(context),
   ).colorScheme.surface,
+  constraints: const BoxConstraints(maxWidth: 520),
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
   ),

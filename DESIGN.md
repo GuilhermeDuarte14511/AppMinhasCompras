@@ -24,12 +24,13 @@ Modo **Operate**. A compra é apresentada como uma lista bem composta, com a pre
 
 ## Padrões por tela
 
-- Início: listas recentes e ações diretas primeiro; resumos compactos e reposição em seguida.
+- Navegação principal: Início, Listas, Catálogo, Despensa e Mais em barra inferior no celular e cabeçalho no desktop. A aba Mais centraliza perfil, preferências visuais, lixeira, histórico e sincronização na nuvem, eliminando menus redundantes no cabeçalho. As abas preservam busca, filtros e posição; são carregadas na primeira visita. Editores e modo compra mantêm suas rotas e controles próprios.
+- Início: compra em andamento primeiro, com nome, total, orçamento, progresso e ação de continuar; voz contextual e ações secundárias expansíveis; listas recentes em linhas; reposição, despensa e resumo em seguida ou em coluna lateral no desktop. Referência aprovada: `design/telas/67-app-navegavel`.
 - Listas: busca e filtros no topo, linhas com estado e valores; criação persistente.
 - Lista/mercado: título, total e progresso, filtros, itens com checkbox e preços alinhados; ação principal no alcance do polegar.
 - Produto: nome, preço atual, análise de preço e histórico; sem dados de loja ou localização.
 - Histórico/fechamento: valores e itens com rótulos explícitos, confirmação antes de gravar.
-- Configuração e conta: grupos de linhas, formulários simples e estados de sincronização textuais.
+- Mais (configuração e conta): grupos de linhas, formulários simples, atalhos de organização e estados de sincronização textuais.
 
 ## Fonte de verdade
 

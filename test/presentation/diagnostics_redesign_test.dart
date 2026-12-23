@@ -53,18 +53,6 @@ void main() {
     await tester.pump();
     expect(find.text('Sincronizando...'), findsOneWidget);
     expect(
-      tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget is IconButton &&
-                  widget.tooltip == 'Atualizar sincronização',
-            ),
-          )
-          .onPressed,
-      isNull,
-    );
-    expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
     );
@@ -81,10 +69,13 @@ void main() {
       tester,
       sync: () async => throw StateError('rede indisponível'),
     );
-    await tester.tap(find.byTooltip('Atualizar sincronização'));
+    await tester.tap(find.text('Sincronizar agora'));
     await tester.pumpAndSettle();
     expect(find.text('Tudo sincronizado'), findsOneWidget);
-    expect(find.textContaining('Falha ao sincronizar agora:'), findsOneWidget);
+    expect(
+      find.textContaining('Não foi possível sincronizar agora.'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
@@ -127,25 +118,35 @@ void main() {
     tester,
   ) async {
     await _open(tester);
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Detalhes técnicos'),
+      250,
+      scrollable: scrollable,
+    );
+    await tester.ensureVisible(find.text('Detalhes técnicos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Detalhes técnicos'));
+    await tester.pumpAndSettle();
     for (final label in [
       'E-mail',
       'UID do usuário',
       'Provedor de autenticação',
       'Projeto Firebase',
       'Versão do app',
-      'Último sync compartilhadas',
+      'Última sincronização compartilhadas',
       'Importar todas compartilhadas',
       'Mercado da semana',
       'Erro: Permissão negada',
     ]) {
-      tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(0);
-      await tester.pump();
+      tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text(label),
         250,
-        scrollable: find.byType(Scrollable),
+        scrollable: scrollable,
       );
-      expect(find.text(label), findsOneWidget);
+      expect(find.text(label), findsOneWidget, reason: 'Missing label: $label');
     }
     expect(tester.takeException(), isNull);
   });

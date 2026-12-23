@@ -13,9 +13,14 @@ import 'utils/app_page_route.dart';
 import 'utils/app_toast.dart';
 
 class CatalogProductsPage extends StatefulWidget {
-  const CatalogProductsPage({super.key, required this.store});
+  const CatalogProductsPage({
+    super.key,
+    required this.store,
+    this.rootTab = false,
+  });
 
   final ShoppingListsStore store;
+  final bool rootTab;
 
   @override
   State<CatalogProductsPage> createState() => _CatalogProductsPageState();
@@ -152,6 +157,10 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Excluir'),
           ),
@@ -308,32 +317,13 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
     );
   }
 
-  List<PriceHistoryEntry> _buildUpdatedPriceHistory({
-    required CatalogProduct original,
-    required double newPrice,
-    required DateTime recordedAt,
-  }) {
-    final history = [...original.priceHistory];
-    final currentPrice = original.unitPrice ?? 0;
-    if (history.isEmpty && currentPrice > 0) {
-      history.add(
-        PriceHistoryEntry(price: currentPrice, recordedAt: original.updatedAt),
-      );
-    }
-    final shouldAppend =
-        history.isEmpty || (history.last.price - newPrice).abs() > 0.0001;
-    if (shouldAppend) {
-      history.add(PriceHistoryEntry(price: newPrice, recordedAt: recordedAt));
-    }
-    return history;
-  }
-
   Future<void> _createCatalogProduct({bool scanBarcode = false}) async {
     final blockedNames = widget.store.catalogProducts
         .map((product) => normalizeQuery(product.name))
         .toSet();
     final draft = await showShoppingItemEditorSheet(
       context,
+      mode: ShoppingItemEditorMode.catalogProduct,
       startBarcodeScan: scanBarcode,
       blockedNormalizedNames: blockedNames,
       catalogProducts: widget.store.catalogProducts,
@@ -368,6 +358,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
         .toSet();
     final draft = await showShoppingItemEditorSheet(
       context,
+      mode: ShoppingItemEditorMode.catalogProduct,
       existingItem: _editableItemFromCatalog(product),
       blockedNormalizedNames: blockedNames,
       catalogProducts: widget.store.catalogProducts,
@@ -382,15 +373,14 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
     final updated = product.copyWith(
       name: draft.name,
       category: draft.category,
+      photo: draft.photo,
+      clearPhoto: draft.photo == null && draft.barcode != product.barcode,
+      referencePrices: draft.referencePrices,
       unitPrice: draft.unitPrice,
       barcode: draft.barcode,
       clearBarcode: draft.barcode == null || draft.barcode!.trim().isEmpty,
       updatedAt: now,
-      priceHistory: _buildUpdatedPriceHistory(
-        original: product,
-        newPrice: draft.unitPrice,
-        recordedAt: now,
-      ),
+      priceHistory: product.priceHistory,
     );
     final products = widget.store.catalogProducts
         .map((entry) => entry.id == product.id ? updated : entry)
@@ -403,60 +393,10 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
   }
 
   Future<void> _updateCatalogPrice(CatalogProduct product) async {
-    final formatter = BrlCurrencyInputFormatter();
-    final initialPrice = product.unitPrice ?? 0;
-    final controller = TextEditingController(
-      text: formatter.formatValue(initialPrice > 0 ? initialPrice : 0),
-    );
-    final formKey = GlobalKey<FormState>();
-
     final price = await showAppDialog<double>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Atualizar preço'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [formatter],
-              decoration: const InputDecoration(
-                labelText: 'Novo preço',
-                prefixIcon: Icon(Icons.attach_money_rounded),
-              ),
-              validator: (value) {
-                final parsed = BrlCurrencyInputFormatter.tryParse(value ?? '');
-                if (parsed == null || parsed <= 0) {
-                  return 'Informe um preço válido.';
-                }
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() != true) {
-                  return;
-                }
-                final parsed = BrlCurrencyInputFormatter.tryParse(
-                  controller.text,
-                );
-                Navigator.pop(context, parsed);
-              },
-              child: const Text('Salvar'),
-            ),
-          ],
-        );
-      },
+      builder: (context) =>
+          _CatalogPriceUpdateDialog(initialPrice: product.unitPrice ?? 0),
     );
 
     if (!mounted || price == null || price <= 0) {
@@ -467,11 +407,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
     final updated = product.copyWith(
       unitPrice: price,
       updatedAt: now,
-      priceHistory: _buildUpdatedPriceHistory(
-        original: product,
-        newPrice: price,
-        recordedAt: now,
-      ),
+      priceHistory: product.priceHistory,
     );
     final products = widget.store.catalogProducts
         .map((entry) => entry.id == product.id ? updated : entry)
@@ -480,7 +416,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
     if (!mounted) {
       return;
     }
-    _showSnack('preço atualizado.', type: AppToastType.success);
+    _showSnack('Preço atualizado.', type: AppToastType.success);
   }
 
   Future<void> _deleteCatalogProduct(CatalogProduct product) async {
@@ -495,6 +431,10 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Excluir'),
           ),
@@ -518,7 +458,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: editorialWorkspaceTheme(Theme.of(context)),
+    data: editorialWorkspaceTheme(Theme.of(context), refined: widget.rootTab),
     child: Builder(
       builder: (context) => AnimatedBuilder(
         animation: widget.store,
@@ -527,9 +467,12 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
           final visibleProducts = _visibleProducts(allProducts);
           return Scaffold(
             appBar: AppBar(
+              automaticallyImplyLeading: !widget.rootTab,
               title: Text(
                 _batchMode
                     ? 'Catálogo (${_selectedProductIds.length})'
+                    : widget.rootTab
+                    ? 'Catálogo'
                     : 'Catálogo de produtos',
               ),
               actions: [
@@ -571,7 +514,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
             body: SafeArea(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(maxWidth: 1080),
                   child: CustomScrollView(
                     key: const ValueKey('catalog_scroll'),
                     slivers: [
@@ -606,6 +549,7 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
                           child: _CatalogEmptyState(
                             hasQuery: _hasActiveFilters,
                             onCreateProduct: _createCatalogProduct,
+                            onClearFilters: _clearFilters,
                           ),
                         )
                       else
@@ -653,20 +597,22 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
                 ),
               ),
             ),
-            bottomNavigationBar: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Text(
-                  '${visibleProducts.length} de ${allProducts.length} produtos exibidos',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
+            bottomNavigationBar: widget.rootTab
+                ? null
+                : SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        '${visibleProducts.length} de ${allProducts.length} produtos exibidos',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
           );
         },
       ),
@@ -674,14 +620,84 @@ class _CatalogProductsPageState extends State<CatalogProductsPage> {
   );
 }
 
+class _CatalogPriceUpdateDialog extends StatefulWidget {
+  const _CatalogPriceUpdateDialog({required this.initialPrice});
+
+  final double initialPrice;
+
+  @override
+  State<_CatalogPriceUpdateDialog> createState() =>
+      _CatalogPriceUpdateDialogState();
+}
+
+class _CatalogPriceUpdateDialogState extends State<_CatalogPriceUpdateDialog> {
+  final _formatter = BrlCurrencyInputFormatter();
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller = TextEditingController(
+    text: _formatter.formatValue(
+      widget.initialPrice > 0 ? widget.initialPrice : 0,
+    ),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() != true) {
+      return;
+    }
+    final parsed = BrlCurrencyInputFormatter.tryParse(_controller.text);
+    Navigator.pop(context, parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Atualizar preço'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [_formatter],
+          decoration: const InputDecoration(
+            labelText: 'Novo preço',
+            prefixIcon: Icon(Icons.attach_money_rounded),
+          ),
+          validator: (value) {
+            final parsed = BrlCurrencyInputFormatter.tryParse(value ?? '');
+            if (parsed == null || parsed <= 0) {
+              return 'Informe um preço válido.';
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Salvar')),
+      ],
+    );
+  }
+}
+
 class _CatalogEmptyState extends StatelessWidget {
   const _CatalogEmptyState({
     required this.hasQuery,
     required this.onCreateProduct,
+    required this.onClearFilters,
   });
 
   final bool hasQuery;
   final VoidCallback onCreateProduct;
+  final VoidCallback onClearFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -718,14 +734,19 @@ class _CatalogEmptyState extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            if (!hasQuery) ...[
-              const SizedBox(height: 14),
+            const SizedBox(height: 14),
+            if (hasQuery)
+              OutlinedButton.icon(
+                onPressed: onClearFilters,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('Limpar filtros'),
+              )
+            else
               FilledButton.icon(
                 onPressed: onCreateProduct,
                 icon: const Icon(Icons.add_rounded),
                 label: const Text('Adicionar produto frequente'),
               ),
-            ],
           ],
         ),
       ),

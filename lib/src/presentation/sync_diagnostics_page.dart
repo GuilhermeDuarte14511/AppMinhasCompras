@@ -65,13 +65,14 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
         message: 'Sincronização concluída.',
         type: AppToastType.success,
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) {
         return;
       }
       AppToast.show(
         context,
-        message: 'Falha ao sincronizar agora: $error',
+        message:
+            'Não foi possível sincronizar agora. Verifique sua conexão e tente novamente.',
         type: AppToastType.error,
         duration: const Duration(seconds: 6),
       );
@@ -116,13 +117,6 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
           'Sincronização e diagnóstico',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Atualizar sincronização',
-            onPressed: _isRunningSync ? null : _runSyncNow,
-            icon: const Icon(Icons.refresh, size: 22),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: colors.outlineVariant),
@@ -146,27 +140,33 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
                 _LedgerRow(
                   label: 'Listas',
                   value: '${snapshot.listRecords} no aparelho',
+                  tabular: true,
                 ),
                 _LedgerRow(
                   label: 'Histórico',
                   value: '${snapshot.historyRecords} registros',
+                  tabular: true,
                 ),
                 _LedgerRow(
                   label: 'Catálogo',
                   value: '${snapshot.catalogRecords} itens',
+                  tabular: true,
                 ),
                 _LedgerRow(
                   label: 'Despensa',
                   value: '${snapshot.pantryRecords} itens',
+                  tabular: true,
                 ),
                 _LedgerRow(
                   label: 'Pendentes de sincronização',
                   value: '${snapshot.safePendingRecords} registros',
+                  tabular: true,
                 ),
                 _LedgerRow(
                   label: 'Sincronizados',
                   value:
                       '${snapshot.syncedRecords} de ${snapshot.safeTotalRecords}',
+                  tabular: true,
                 ),
                 const _SectionTitle(title: 'Identificação e ambiente'),
                 _LedgerRow(
@@ -177,21 +177,6 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
                 _LedgerRow(
                   label: 'E-mail',
                   value: _fallback(snapshot.userEmail, 'Sem e-mail'),
-                  stacked: true,
-                ),
-                _LedgerRow(
-                  label: 'UID do usuário',
-                  value: _fallback(snapshot.userUid, 'Sem UID'),
-                  stacked: true,
-                ),
-                _LedgerRow(
-                  label: 'Provedor de autenticação',
-                  value: _fallback(snapshot.providerId, 'Indisponível'),
-                  stacked: true,
-                ),
-                _LedgerRow(
-                  label: 'Projeto Firebase',
-                  value: _fallback(snapshot.projectId, 'Indisponível'),
                   stacked: true,
                 ),
                 _LedgerRow(
@@ -214,28 +199,12 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
                   value: snapshot.hasPendingCloudSync ? 'Sim' : 'Não',
                 ),
                 _LedgerRow(
-                  label: 'Sincronização na nuvem',
-                  value: snapshot.isCloudSyncing ? 'Em andamento' : 'Inativa',
-                ),
-                _LedgerRow(
-                  label: 'Carregamento da nuvem',
-                  value: snapshot.isPullingCloudSnapshot
-                      ? 'Em andamento'
-                      : 'Inativo',
-                ),
-                _LedgerRow(
-                  label: 'Espelhamento de listas',
-                  value: snapshot.isMirroringSharedLists
-                      ? 'Em andamento'
-                      : 'Inativo',
-                ),
-                _LedgerRow(
-                  label: 'Último sync na nuvem',
+                  label: 'Última sincronização na nuvem',
                   value: _date(snapshot.lastCloudSyncAt),
                   stacked: true,
                 ),
                 _LedgerRow(
-                  label: 'Último sync compartilhadas',
+                  label: 'Última sincronização compartilhadas',
                   value: _date(snapshot.lastSharedSyncAt),
                   stacked: true,
                 ),
@@ -251,11 +220,13 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
                 _LedgerRow(
                   label: 'Listas com importação',
                   value: '${snapshot.enabledSharedCatalogImportCount}',
+                  tabular: true,
                 ),
                 const _SectionTitle(title: 'Listas compartilhadas'),
                 _LedgerRow(
                   label: 'Total carregado',
                   value: '${snapshot.sharedListCount}',
+                  tabular: true,
                 ),
                 if (snapshot.sharedLists.isEmpty)
                   const Padding(
@@ -266,6 +237,61 @@ class _SyncDiagnosticsPageState extends State<SyncDiagnosticsPage> {
                   ...snapshot.sharedLists.map(
                     (entry) => _SharedListDiagnosticRow(entry: entry),
                   ),
+                const SizedBox(height: 16),
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: Colors.transparent,
+                  ),
+                  child: ExpansionTile(
+                    key: const PageStorageKey<String>(
+                      'sync_diagnostics_technical_details',
+                    ),
+                    maintainState: true,
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 8),
+                    title: Text(
+                      'Detalhes técnicos',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    children: [
+                      _LedgerRow(
+                        label: 'UID do usuário',
+                        value: _fallback(snapshot.userUid, 'Sem UID'),
+                        stacked: true,
+                      ),
+                      _LedgerRow(
+                        label: 'Provedor de autenticação',
+                        value: _fallback(snapshot.providerId, 'Indisponível'),
+                        stacked: true,
+                      ),
+                      _LedgerRow(
+                        label: 'Projeto Firebase',
+                        value: _fallback(snapshot.projectId, 'Indisponível'),
+                        stacked: true,
+                      ),
+                      _LedgerRow(
+                        label: 'Sincronização na nuvem',
+                        value: snapshot.isCloudSyncing
+                            ? 'Em andamento'
+                            : 'Inativa',
+                      ),
+                      _LedgerRow(
+                        label: 'Carregamento da nuvem',
+                        value: snapshot.isPullingCloudSnapshot
+                            ? 'Em andamento'
+                            : 'Inativo',
+                      ),
+                      _LedgerRow(
+                        label: 'Espelhamento de listas',
+                        value: snapshot.isMirroringSharedLists
+                            ? 'Em andamento'
+                            : 'Inativo',
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -422,14 +448,17 @@ class _LedgerRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.stacked = false,
+    this.tabular = false,
   });
   final String label;
   final String value;
   final bool stacked;
+  final bool tabular;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
+    final features = tabular ? const [FontFeature.tabularFigures()] : null;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
@@ -451,7 +480,10 @@ class _LedgerRow extends StatelessWidget {
               children: [
                 Text(label, style: text.bodySmall),
                 const SizedBox(height: 4),
-                Text(value, style: text.bodyMedium),
+                Text(
+                  value,
+                  style: text.bodyMedium?.copyWith(fontFeatures: features),
+                ),
               ],
             );
           }
@@ -471,7 +503,7 @@ class _LedgerRow extends StatelessWidget {
                 child: Text(
                   value,
                   textAlign: TextAlign.end,
-                  style: text.bodySmall,
+                  style: text.bodySmall?.copyWith(fontFeatures: features),
                 ),
               ),
             ],

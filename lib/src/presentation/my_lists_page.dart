@@ -133,9 +133,11 @@ class MyListsPage extends StatefulWidget {
     this.sharedListsRepository,
     this.currentUserUid,
     this.voiceRecognitionService,
+    this.rootTab = false,
   });
 
   final ShoppingListsStore store;
+  final bool rootTab;
   final ShoppingBackupService backupService;
   final SharedListsRepository? sharedListsRepository;
   final String? currentUserUid;
@@ -674,12 +676,16 @@ class _MyListsPageState extends State<MyListsPage> {
             .where((entry) => sharedBySource.containsKey(entry.id))
             .length;
 
-        final theme = mercadoEditorialTheme(Theme.of(context));
+        final theme = mercadoEditorialTheme(
+          Theme.of(context),
+          refined: widget.rootTab,
+        );
         return Theme(
           data: theme,
           child: Builder(
             builder: (context) => Scaffold(
               appBar: AppBar(
+                automaticallyImplyLeading: !widget.rootTab,
                 leading: _selectionMode
                     ? IconButton(
                         tooltip: 'Cancelar seleção',

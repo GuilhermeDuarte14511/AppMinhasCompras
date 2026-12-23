@@ -138,6 +138,7 @@ class FiscalReceiptImportPlanner {
             existing,
             draft.unitPrice,
             recordedAt,
+            submission.finalizePurchase,
           ),
         );
         updatedCount++;
@@ -151,9 +152,14 @@ class FiscalReceiptImportPlanner {
             barcode: draft.barcode,
             isPurchased: true,
             category: draft.category,
-            priceHistory: <PriceHistoryEntry>[
-              PriceHistoryEntry(price: draft.unitPrice, recordedAt: recordedAt),
-            ],
+            priceHistory: submission.finalizePurchase
+                ? [
+                    PriceHistoryEntry(
+                      price: draft.unitPrice,
+                      recordedAt: recordedAt,
+                    ),
+                  ]
+                : const <PriceHistoryEntry>[],
           ),
         );
         addedCount++;
@@ -217,16 +223,13 @@ class FiscalReceiptImportPlanner {
     ShoppingItem existing,
     double price,
     DateTime recordedAt,
+    bool finalizePurchase,
   ) {
-    final history = List<PriceHistoryEntry>.from(existing.priceHistory);
-    if (history.isEmpty && existing.unitPrice > 0) {
-      history.add(
-        PriceHistoryEntry(price: existing.unitPrice, recordedAt: recordedAt),
-      );
-    }
-    if (history.isEmpty || (history.last.price - price).abs() > 0.0001) {
-      history.add(PriceHistoryEntry(price: price, recordedAt: recordedAt));
-    }
-    return List<PriceHistoryEntry>.unmodifiable(history);
+    return finalizePurchase
+        ? [
+            ...existing.priceHistory,
+            PriceHistoryEntry(price: price, recordedAt: recordedAt),
+          ]
+        : existing.priceHistory;
   }
 }

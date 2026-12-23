@@ -92,6 +92,9 @@ class ListLedgerRow extends StatelessWidget {
                               'Atualizada em ${formatShortDate(list.updatedAt)}',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 11,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -160,7 +163,9 @@ class ListLedgerRow extends StatelessWidget {
                     ),
                     child: Text(
                       '${shared.isOwner(currentUserUid ?? '') ? 'Dono' : 'Membro'} · ${formatCountLabel(shared.memberCount, 'membro', 'membros')}',
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),
@@ -173,7 +178,9 @@ class ListLedgerRow extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 6,
-                        color: const Color(0xFF365943),
+                        color: list.isOverBudget
+                            ? colors.error
+                            : colors.primary,
                         backgroundColor: colors.surfaceContainerLow,
                       ),
                     ),
@@ -181,7 +188,10 @@ class ListLedgerRow extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     '${list.purchasedItemsCount} de ${formatItemCount(list.items.length)}',
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),
@@ -198,23 +208,33 @@ class ListLedgerRow extends StatelessWidget {
                 children: [
                   Text(
                     'Previsto: ${formatCurrency(list.totalValue)}',
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                   Text(
                     formatUnitCount(list.totalItems),
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                   Text(
                     'Gasto: ${formatCurrency(spent)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 11,
                       color: colors.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   if (list.hasBudget)
                     Text(
                       'Teto: ${formatCurrency(list.budget!)}',
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                 ],
               ),
@@ -238,17 +258,22 @@ class _Status extends StatelessWidget {
   const _Status(this.label);
   final String label;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF444939)
-          : const Color(0xFFE0E5CF),
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Text(
-      label,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 10,
+          color: colors.onSecondaryContainer,
+        ),
+      ),
+    );
+  }
 }

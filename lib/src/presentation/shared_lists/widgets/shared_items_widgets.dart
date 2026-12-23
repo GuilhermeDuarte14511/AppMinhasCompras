@@ -275,7 +275,9 @@ class SharedItemCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${item.quantity} × ${formatCurrency(item.unitPrice)}',
-                          style: theme.textTheme.bodySmall,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
@@ -288,6 +290,7 @@ class SharedItemCard extends StatelessWidget {
                     formatCurrency(item.subtotal),
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -356,19 +359,20 @@ class SharedQuantityStepper extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Diminuir',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: onDecrement,
             icon: const Icon(Icons.remove_rounded),
           ),
           Text(
             '$quantity',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           IconButton(
             tooltip: 'Aumentar',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: onIncrement,
             icon: const Icon(Icons.add_rounded),
           ),

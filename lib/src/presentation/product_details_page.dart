@@ -11,6 +11,7 @@ import 'dialogs_and_sheets.dart';
 import 'theme/editorial_workspace_theme.dart';
 import 'utils/app_modal.dart';
 import 'utils/app_toast.dart';
+import 'widgets/product_photo.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   const ProductDetailsPage({
@@ -27,6 +28,19 @@ class ProductDetailsPage extends StatefulWidget {
 }
 
 class _ProductDetailsPageState extends State<ProductDetailsPage> {
+  bool _metadataLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _currentProduct()?.barcode == null) return;
+      setState(() => _metadataLoading = true);
+      await widget.store.refreshCatalogProductMetadata(widget.productId);
+      if (mounted) setState(() => _metadataLoading = false);
+    });
+  }
+
   CatalogProduct? _currentProduct() {
     for (final product in widget.store.catalogProducts) {
       if (product.id == widget.productId) {
@@ -57,26 +71,6 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     );
   }
 
-  List<PriceHistoryEntry> _buildUpdatedPriceHistory({
-    required CatalogProduct original,
-    required double newPrice,
-    required DateTime recordedAt,
-  }) {
-    final history = [...original.priceHistory];
-    final currentPrice = original.unitPrice ?? 0;
-    if (history.isEmpty && currentPrice > 0) {
-      history.add(
-        PriceHistoryEntry(price: currentPrice, recordedAt: original.updatedAt),
-      );
-    }
-    final shouldAppend =
-        history.isEmpty || (history.last.price - newPrice).abs() > 0.0001;
-    if (shouldAppend) {
-      history.add(PriceHistoryEntry(price: newPrice, recordedAt: recordedAt));
-    }
-    return history;
-  }
-
   Future<void> _replaceProduct(CatalogProduct updated) async {
     final products = widget.store.catalogProducts
         .map((entry) => entry.id == updated.id ? updated : entry)
@@ -91,6 +85,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         .toSet();
     final draft = await showShoppingItemEditorSheet(
       context,
+      mode: ShoppingItemEditorMode.catalogProduct,
       existingItem: _editableItemFromCatalog(product),
       blockedNormalizedNames: blockedNames,
       catalogProducts: widget.store.catalogProducts,
@@ -105,15 +100,14 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final updated = product.copyWith(
       name: draft.name,
       category: draft.category,
+      photo: draft.photo,
+      clearPhoto: draft.photo == null && draft.barcode != product.barcode,
+      referencePrices: draft.referencePrices,
       unitPrice: draft.unitPrice,
       barcode: draft.barcode,
       clearBarcode: draft.barcode == null || draft.barcode!.trim().isEmpty,
       updatedAt: now,
-      priceHistory: _buildUpdatedPriceHistory(
-        original: product,
-        newPrice: draft.unitPrice,
-        recordedAt: now,
-      ),
+      priceHistory: product.priceHistory,
     );
     await _replaceProduct(updated);
     if (!mounted) {
@@ -139,11 +133,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final updated = product.copyWith(
       unitPrice: price,
       updatedAt: now,
-      priceHistory: _buildUpdatedPriceHistory(
-        original: product,
-        newPrice: price,
-        recordedAt: now,
-      ),
+      priceHistory: product.priceHistory,
     );
     await _replaceProduct(updated);
     if (!mounted) {
@@ -201,12 +191,12 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 titleSpacing: 0,
-                leadingWidth: 40,
+                leadingWidth: 48,
                 actions: [
                   if (product != null) ...[
                     IconButton(
                       constraints: const BoxConstraints(
-                        minWidth: 40,
+                        minWidth: 48,
                         minHeight: 48,
                       ),
                       padding: const EdgeInsets.all(8),
@@ -216,7 +206,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     ),
                     IconButton(
                       constraints: const BoxConstraints(
-                        minWidth: 40,
+                        minWidth: 48,
                         minHeight: 48,
                       ),
                       padding: const EdgeInsets.all(8),
@@ -226,7 +216,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     ),
                     IconButton(
                       constraints: const BoxConstraints(
-                        minWidth: 40,
+                        minWidth: 48,
                         minHeight: 48,
                       ),
                       padding: const EdgeInsets.all(8),
@@ -240,7 +230,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               body: SafeArea(
                 child: product == null
                     ? const _ProductRemovedState()
-                    : _ProductDetailsContent(product: product),
+                    : _ProductDetailsContent(
+                        product: product,
+                        metadataLoading: _metadataLoading,
+                      ),
               ),
             );
           },
@@ -251,8 +244,12 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 }
 
 class _ProductDetailsContent extends StatelessWidget {
-  const _ProductDetailsContent({required this.product});
+  const _ProductDetailsContent({
+    required this.product,
+    this.metadataLoading = false,
+  });
   final CatalogProduct product;
+  final bool metadataLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +281,16 @@ class _ProductDetailsContent extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+              if (product.photo != null)
+                ProductPhotoView(
+                  photo: product.photo!,
+                  productName: product.name,
+                ),
+              if (metadataLoading && product.photo == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
               Text(product.name, style: theme.textTheme.titleLarge),
               const SizedBox(height: 6),
               Text(
@@ -324,13 +331,16 @@ class _ProductDetailsContent extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'PREÇO ATUAL',
+                              'PREÇO SALVO',
                               style: theme.textTheme.labelSmall,
                             ),
                             Text(
                               _formatNullablePrice(product.unitPrice),
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontSize: 32,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -387,6 +397,9 @@ class _ProductDetailsContent extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       fontWeight: FontWeight.w600,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -436,9 +449,11 @@ class _ProductDetailsContent extends StatelessWidget {
                                       entries: monthly,
                                       lineColor: colors.primary,
                                       fillColor: colors.primary.withValues(
-                                        alpha: .15,
+                                        alpha: .1,
                                       ),
                                       gridColor: colors.outlineVariant,
+                                      pointBorderColor:
+                                          colors.surfaceContainerLowest,
                                     ),
                                   ),
                                 ),
@@ -452,6 +467,10 @@ class _ProductDetailsContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 26),
+              ProductReferencePrices(
+                prices: product.referencePrices,
+                showEmptyState: product.barcode != null && !metadataLoading,
+              ),
               Row(
                 children: [
                   Expanded(
@@ -526,6 +545,9 @@ class _ProductDetailsContent extends StatelessWidget {
                               formatCurrency(history[i].price),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -734,12 +756,14 @@ class _PriceHistoryChartPainter extends CustomPainter {
     required this.lineColor,
     required this.fillColor,
     required this.gridColor,
+    required this.pointBorderColor,
   });
 
   final List<PriceHistoryEntry> entries;
   final Color lineColor;
   final Color fillColor;
   final Color gridColor;
+  final Color pointBorderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -806,12 +830,7 @@ class _PriceHistoryChartPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       fillPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [fillColor, fillColor.withValues(alpha: 0.04)],
-        ).createShader(chartRect),
+      Paint()..color = fillColor,
     );
 
     final linePath = Path()..moveTo(points.first.dx, points.first.dy);
@@ -829,7 +848,7 @@ class _PriceHistoryChartPainter extends CustomPainter {
     );
 
     final pointPaint = Paint()..color = lineColor;
-    final pointBorderPaint = Paint()..color = Colors.white;
+    final pointBorderPaint = Paint()..color = pointBorderColor;
     for (var i = 0; i < points.length; i++) {
       final point = points[i];
       final isEdgePoint = i == 0 || i == points.length - 1;
@@ -843,7 +862,8 @@ class _PriceHistoryChartPainter extends CustomPainter {
     return oldDelegate.entries != entries ||
         oldDelegate.lineColor != lineColor ||
         oldDelegate.fillColor != fillColor ||
-        oldDelegate.gridColor != gridColor;
+        oldDelegate.gridColor != gridColor ||
+        oldDelegate.pointBorderColor != pointBorderColor;
   }
 }
 

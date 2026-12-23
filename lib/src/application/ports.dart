@@ -66,6 +66,8 @@ enum ProductLookupSource {
   cosmos,
   openFoodFacts,
   openProductsFacts,
+  kodebar,
+  gtin,
   localCatalog,
   notFound,
 }
@@ -78,6 +80,8 @@ class ProductLookupResult {
     this.category,
     this.unitPrice,
     this.priceHistory = const [],
+    this.photo,
+    this.referencePrices = const [],
   });
 
   final ProductLookupSource source;
@@ -86,6 +90,8 @@ class ProductLookupResult {
   final ShoppingCategory? category;
   final double? unitPrice;
   final List<PriceHistoryEntry> priceHistory;
+  final ProductPhoto? photo;
+  final List<ProductPriceReference> referencePrices;
 
   bool get hasData => name != null || category != null || unitPrice != null;
 }

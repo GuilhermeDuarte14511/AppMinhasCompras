@@ -90,14 +90,16 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Deslogar'));
+    await tester.tap(find.text('Sair da conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sair da conta'));
     await tester.pump();
     expect(find.text('Saindo...'), findsOneWidget);
     await tester.tap(find.text('Saindo...'));
     expect(calls, 1);
     done.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Deslogar'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
   });
   testWidgets('offline pending and unavailable sync use actual flags', (
     tester,
@@ -149,8 +151,8 @@ void main() {
     );
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Rever Onboarding'), 250);
-    await tester.tap(find.text('Rever Onboarding'));
+    await tester.scrollUntilVisible(find.text('Ver tutorial inicial'), 250);
+    await tester.tap(find.text('Ver tutorial inicial'));
     await tester.pumpAndSettle();
     expect(replay, 1);
     expect(find.text('Abrir'), findsOneWidget);
@@ -171,7 +173,7 @@ void main() {
       expect(find.text('Sistema'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -700));
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Rever Onboarding'), 250);
+      await tester.scrollUntilVisible(find.text('Ver tutorial inicial'), 250);
       expect(tester.takeException(), isNull);
     },
   );

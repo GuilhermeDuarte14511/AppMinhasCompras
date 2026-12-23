@@ -72,282 +72,461 @@ class DashboardContent extends StatelessWidget {
               item.status == PantryStockStatus.outOfStock,
         )
         .length;
+    final isDesktop = MediaQuery.sizeOf(context).width >= 900;
+
+    final activeSection = activeList == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Heading('Lista em andamento'),
+              const SizedBox(height: 4),
+              Text(activeList!.name, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              _ActiveList(
+                list: activeList!,
+                onOpen: () => onOpenList(activeList!),
+                onContinue: () => onContinue(activeList!),
+              ),
+            ],
+          );
+
+    final summarySection = _SummaryPanel(
+      listsCount: lists.length,
+      openCount: open,
+      catalogCount: catalogCount,
+      pending: pending,
+      budget: budgeted.isNotEmpty ? budget : null,
+      onCreate: onCreate,
+    );
+
+    final shortcutsSection = _ShortcutsSection(shortcuts: shortcuts);
+
+    final recentListsSection = _RecentListsSection(
+      lists: lists,
+      onLists: onLists,
+      onOpenList: onOpenList,
+    );
+
+    final replenishmentSection = suggestions.isEmpty
+        ? null
+        : _ReplenishmentSection(
+            suggestions: suggestions,
+            onReplenish: onReplenish,
+          );
+
+    final pantrySection = _Panel(
+      key: const ValueKey('dash_pantry_strip'),
+      onTap: onPantry,
+      child: Row(
+        children: [
+          Icon(DashboardIcons.pantry, color: colors.primary, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Despensa', style: theme.textTheme.titleMedium),
+                Text(
+                  pantry.isEmpty
+                      ? 'Comece com produtos do catálogo.'
+                      : '${formatCountLabel(inStock, 'disponível', 'disponíveis')} · $restock para repor',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, size: 18),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 7,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (activeSection != null) ...[
+                    activeSection,
+                    const SizedBox(height: 24),
+                  ],
+                  recentListsSection,
+                  if (sharedSection != null) ...[
+                    const SizedBox(height: 24),
+                    sharedSection!,
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  summarySection,
+                  const SizedBox(height: 24),
+                  shortcutsSection,
+                  if (replenishmentSection != null) ...[
+                    const SizedBox(height: 24),
+                    replenishmentSection,
+                  ],
+                  const SizedBox(height: 24),
+                  pantrySection,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Panel(
-            key: const ValueKey('dash_summary'),
-            background: colors.surfaceContainerLow,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Resumo das compras',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ),
-                    Text(
-                      formatCountLabel(lists.length, 'lista', 'listas'),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                _Rule(),
-                Row(
-                  children: [
-                    _Metric(
-                      label: 'Abertas',
-                      value: formatCountLabel(open, 'lista', 'listas'),
-                    ),
-                    _Metric(
-                      label: 'Fechadas',
-                      value: formatCountLabel(
-                        lists.length - open,
-                        'fechada',
-                        'fechadas',
-                      ),
-                    ),
-                    _Metric(
-                      label: 'Catálogo',
-                      value: formatCountLabel(
-                        catalogCount,
-                        'produto',
-                        'produtos',
-                      ),
-                    ),
-                  ],
-                ),
-                _Rule(),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total previsto pendente',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        Text(
-                          formatCurrency(pending),
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        if (budgeted.isNotEmpty)
-                          Text(
-                            'Teto definido: ${formatCurrency(budget)}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                      ],
-                    ),
-                    FilledButton.icon(
-                      key: const ValueKey('dash_action_new'),
-                      onPressed: onCreate,
-                      icon: const Icon(DashboardIcons.add, size: 16),
-                      label: const Text('Nova lista'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          const _Heading('Acesso rápido'),
-          const SizedBox(height: 8),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = MediaQuery.textScalerOf(context).scale(12) > 16
-                  ? 1
-                  : 2;
-              final width =
-                  (constraints.maxWidth - (columns - 1) * 8) / columns;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: shortcuts
-                    .where(
-                      (action) =>
-                          action.key != const ValueKey('dash_action_new') &&
-                          action.key != const ValueKey('dash_action_based'),
-                    )
-                    .map(
-                      (action) =>
-                          SizedBox(width: width, child: _ShortcutTile(action)),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          ...shortcuts
-              .where(
-                (action) => action.key == const ValueKey('dash_action_based'),
-              )
-              .map(
-                (action) => Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _ShortcutTile(action),
-                ),
-              ),
-          if (activeList != null) ...[
+          if (activeSection != null) ...[
+            activeSection,
             const SizedBox(height: 24),
-            const _Heading('Lista em andamento'),
-            const SizedBox(height: 4),
-            Text(activeList!.name, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            _ActiveList(
-              list: activeList!,
-              onOpen: () => onOpenList(activeList!),
-              onContinue: () => onContinue(activeList!),
-            ),
           ],
-          if (suggestions.isNotEmpty) ...[
+          summarySection,
+          const SizedBox(height: 24),
+          shortcutsSection,
+          const SizedBox(height: 24),
+          recentListsSection,
+          if (replenishmentSection != null) ...[
             const SizedBox(height: 24),
-            const _Heading('Reposição sugerida'),
-            const SizedBox(height: 8),
-            _Panel(
-              key: const ValueKey('dash_smart_replenishment_card'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Próxima compra sugerida',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    suggestions.any(
-                          (item) =>
-                              item.source ==
-                              ReplenishmentSuggestionSource.recurring,
-                        )
-                        ? 'Baseada nos itens que você repete.'
-                        : 'Comece com produtos do seu catálogo.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  ...suggestions
-                      .take(3)
-                      .map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                style: theme.textTheme.labelLarge,
-                              ),
-                              Text(
-                                'Preço estimado: ${formatCurrency(item.suggestedUnitPrice)}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  _Rule(),
-                  Text(
-                    'Previsto: ${formatCurrency(suggestions.fold<double>(0, (sum, item) => sum + item.estimatedTotal))}',
-                    style: theme.textTheme.labelLarge,
-                  ),
-                  if (suggestions.length > 3)
-                    Text(
-                      '+${suggestions.length - 3} itens sugeridos',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: onReplenish,
-                    child: const Text('Criar lista'),
-                  ),
-                ],
-              ),
-            ),
+            replenishmentSection,
           ],
           const SizedBox(height: 24),
-          _Panel(
-            key: const ValueKey('dash_pantry_strip'),
-            onTap: onPantry,
-            child: Row(
-              children: [
-                Icon(DashboardIcons.pantry, color: colors.primary, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Despensa', style: theme.textTheme.titleMedium),
-                      Text(
-                        pantry.isEmpty
-                            ? 'Comece com produtos do catálogo.'
-                            : '${formatCountLabel(inStock, 'disponível', 'disponíveis')} · $restock para repor',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, size: 18),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Listas recentes',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              if (lists.isNotEmpty)
-                TextButton(onPressed: onLists, child: const Text('Ver todas')),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _Panel(
-            child: lists.isEmpty
-                ? Text(
-                    'Crie sua primeira lista para começar.',
-                    style: theme.textTheme.bodySmall,
-                  )
-                : Column(
-                    children: lists
-                        .take(3)
-                        .map(
-                          (list) => ListTile(
-                            key: ValueKey('dash_recent_${list.id}'),
-                            contentPadding: EdgeInsets.zero,
-                            onTap: () => onOpenList(list),
-                            title: Text(
-                              list.name,
-                              style: theme.textTheme.labelLarge,
-                            ),
-                            subtitle: Text(
-                              '${list.isClosed ? 'Fechada' : 'Ativa'} · ${formatShortDate(list.updatedAt)} · ${formatItemCount(list.items.length)} · ${formatCountLabel(list.purchasedItemsCount, 'comprado', 'comprados')} · ${formatUnitCount(list.totalItems)}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            trailing: Text(
-                              formatCurrency(list.totalValue),
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-          ),
+          pantrySection,
           if (sharedSection != null) ...[
             const SizedBox(height: 24),
             sharedSection!,
           ],
         ],
       ),
+    );
+  }
+}
+
+class _SummaryPanel extends StatelessWidget {
+  const _SummaryPanel({
+    required this.listsCount,
+    required this.openCount,
+    required this.catalogCount,
+    required this.pending,
+    required this.budget,
+    required this.onCreate,
+  });
+
+  final int listsCount;
+  final int openCount;
+  final int catalogCount;
+  final double pending;
+  final double? budget;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final ruleColor = colors.outlineVariant.withValues(alpha: .4);
+
+    return _Panel(
+      key: const ValueKey('dash_summary'),
+      background: colors.surfaceContainerLow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Resumo das compras',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Text(
+                formatCountLabel(listsCount, 'lista', 'listas'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const _Rule(),
+          _LedgerStatRow(
+            label: 'Abertas',
+            value: formatCountLabel(openCount, 'lista', 'listas'),
+          ),
+          Divider(height: 1, color: ruleColor),
+          _LedgerStatRow(
+            label: 'Fechadas',
+            value: formatCountLabel(
+              listsCount - openCount,
+              'fechada',
+              'fechadas',
+            ),
+          ),
+          Divider(height: 1, color: ruleColor),
+          _LedgerStatRow(
+            label: 'Catálogo',
+            value: formatCountLabel(catalogCount, 'produto', 'produtos'),
+          ),
+          const _Rule(),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total previsto pendente',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    formatCurrency(pending),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (budget != null)
+                    Text(
+                      'Teto definido: ${formatCurrency(budget!)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
+              ),
+              FilledButton.icon(
+                key: const ValueKey('dash_action_new'),
+                onPressed: onCreate,
+                icon: const Icon(DashboardIcons.add, size: 16),
+                label: const Text('Nova lista'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShortcutsSection extends StatelessWidget {
+  const _ShortcutsSection({required this.shortcuts});
+
+  final List<DashboardShortcut> shortcuts;
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryShortcuts = shortcuts
+        .where(
+          (action) =>
+              action.key != const ValueKey('dash_action_new') &&
+              action.key != const ValueKey('dash_action_based'),
+        )
+        .toList();
+    final templateShortcuts = shortcuts
+        .where((action) => action.key == const ValueKey('dash_action_based'))
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Heading('Acesso rápido'),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = MediaQuery.textScalerOf(context).scale(12) > 16
+                ? 1
+                : 2;
+            final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: primaryShortcuts
+                  .map(
+                    (action) =>
+                        SizedBox(width: width, child: _ShortcutTile(action)),
+                  )
+                  .toList(),
+            );
+          },
+        ),
+        ...templateShortcuts.map(
+          (action) => Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _ShortcutTile(action),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReplenishmentSection extends StatelessWidget {
+  const _ReplenishmentSection({
+    required this.suggestions,
+    required this.onReplenish,
+  });
+
+  final List<ReplenishmentSuggestion> suggestions;
+  final VoidCallback onReplenish;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Heading('Reposição sugerida'),
+        const SizedBox(height: 8),
+        _Panel(
+          key: const ValueKey('dash_smart_replenishment_card'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Próxima compra sugerida', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                suggestions.any(
+                  (item) =>
+                      item.source == ReplenishmentSuggestionSource.recurring,
+                )
+                    ? 'Baseada nos itens que você repete.'
+                    : 'Comece com produtos do seu catálogo.',
+                style: theme.textTheme.bodySmall,
+              ),
+              ...suggestions
+                  .take(3)
+                  .map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.name, style: theme.textTheme.labelLarge),
+                          Text(
+                            'Preço estimado: ${formatCurrency(item.suggestedUnitPrice)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              const _Rule(),
+              Text(
+                'Previsto: ${formatCurrency(suggestions.fold<double>(0, (sum, item) => sum + item.estimatedTotal))}',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (suggestions.length > 3)
+                Text(
+                  '+${suggestions.length - 3} itens sugeridos',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: onReplenish,
+                child: const Text('Criar lista de reposição'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentListsSection extends StatelessWidget {
+  const _RecentListsSection({
+    required this.lists,
+    required this.onLists,
+    required this.onOpenList,
+  });
+
+  final List<ShoppingListModel> lists;
+  final VoidCallback onLists;
+  final ValueChanged<ShoppingListModel> onOpenList;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final recent = lists.take(3).toList();
+    final dividerColor = theme.colorScheme.outlineVariant.withValues(alpha: .5);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Listas recentes', style: theme.textTheme.titleMedium),
+            ),
+            if (lists.isNotEmpty)
+              TextButton(onPressed: onLists, child: const Text('Ver todas')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _Panel(
+          child: recent.isEmpty
+              ? Text(
+                  'Crie sua primeira lista para começar.',
+                  style: theme.textTheme.bodySmall,
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < recent.length; i++) ...[
+                      if (i > 0) Divider(height: 1, color: dividerColor),
+                      ListTile(
+                        key: ValueKey('dash_recent_${recent[i].id}'),
+                        contentPadding: EdgeInsets.zero,
+                        onTap: () => onOpenList(recent[i]),
+                        title: Text(
+                          recent[i].name,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        subtitle: Text(
+                          '${recent[i].isClosed ? 'Fechada' : 'Ativa'} · ${formatShortDate(recent[i].updatedAt)} · ${formatItemCount(recent[i].items.length)} · ${formatCountLabel(recent[i].purchasedItemsCount, 'comprado', 'comprados')} · ${formatUnitCount(recent[i].totalItems)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        trailing: Text(
+                          formatCurrency(recent[i].totalValue),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }
@@ -377,6 +556,8 @@ class _Panel extends StatelessWidget {
 }
 
 class _Rule extends StatelessWidget {
+  const _Rule();
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -387,19 +568,29 @@ class _Rule extends StatelessWidget {
   );
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value});
+class _LedgerStatRow extends StatelessWidget {
+  const _LedgerStatRow({required this.label, required this.value});
   final String label, value;
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        Text(value, style: Theme.of(context).textTheme.titleMedium),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
+          const SizedBox(width: 12),
+          Text(
+            value,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Heading extends StatelessWidget {
@@ -450,7 +641,7 @@ class _ShortcutTile extends StatelessWidget {
                     action.subtitle,
                     style: Theme.of(
                       context,
-                    ).textTheme.bodySmall?.copyWith(fontSize: 10),
+                    ).textTheme.bodySmall?.copyWith(fontSize: 12),
                   ),
                 ],
               ),
@@ -491,6 +682,7 @@ class _ActiveList extends StatelessWidget {
                       formatCurrency(list.totalValue),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.primary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -505,24 +697,31 @@ class _ActiveList extends StatelessWidget {
                       list.hasBudget
                           ? formatCurrency(list.budget!)
                           : 'Não definido',
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          _Rule(),
+          const _Rule(),
           Text(
             '${list.purchasedItemsCount} de ${formatItemCount(list.items.length)} ${list.items.length == 1 ? 'comprado' : 'comprados'} · ${(progress * 100).round()}%',
-            style: theme.textTheme.bodySmall,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           if (list.hasBudget)
             Text(
               list.isOverBudget
                   ? 'Acima do teto: ${formatCurrency(list.overBudgetAmount)}'
                   : 'Restam ${formatCurrency(list.budgetRemaining)} do orçamento',
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: list.isOverBudget ? theme.colorScheme.error : null,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           const SizedBox(height: 6),
           ClipRRect(
@@ -530,7 +729,9 @@ class _ActiveList extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              color: const Color(0xFF365943),
+              color: list.isOverBudget
+                  ? theme.colorScheme.error
+                  : theme.colorScheme.primary,
               backgroundColor: theme.colorScheme.surfaceContainerLow,
             ),
           ),
@@ -543,9 +744,12 @@ class _ActiveList extends StatelessWidget {
                 onPressed: onContinue,
                 child: const Text('Continuar compra'),
               ),
-              OutlinedButton(
-                onPressed: onOpen,
-                child: const Text('Abrir lista'),
+              Tooltip(
+                message: 'Abrir lista',
+                child: OutlinedButton(
+                  onPressed: onOpen,
+                  child: const Text('Abrir lista'),
+                ),
               ),
             ],
           ),

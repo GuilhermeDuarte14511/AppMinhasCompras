@@ -1,0 +1,59 @@
+<svg 
+          id="app-launcher-master" 
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 1024 1024" 
+         
+          role="img" 
+          aria-label="Ícone do app Minhas Compras: sacola de compras com marcação de item checado"
+        >
+          <!-- Fundo opaco full-bleed sem cantos arredondados (o SO aplica o corte de máscara) -->
+          <!-- Cor: Marfim contábil quente da marca #F7F5EF -->
+          <rect id="app-icon-background" width="1024" height="1024" fill="#F7F5EF" />
+
+          <!-- Símbolo Foreground: Centralizado exatamente em (512, 512) dentro do raio de segurança seguro de 600x600 -->
+          <g id="app-icon-symbol">
+            <!-- 1. Alça da sacola contemporânea: traço limpo de 40px com curvatura precisa -->
+            <!-- Topo da alça y=254, base conecta no corpo da sacola em y=400 -->
+            <path 
+              d="M380 400 V340 C380 270 436 214 512 214 C588 214 644 270 644 340 V400" 
+              fill="none" 
+              stroke="#1F3D2B" 
+              stroke-width="40" 
+              stroke-linecap="round" 
+              stroke-linejoin="round"
+            />
+
+            <!-- 2. Corpo estruturado da sacola de mercado com cantos refinados de 44px -->
+            <!-- Dimensões: largura 488px (x=268 a 756), altura 440px (y=376 a 816), centro x=512, centro y=596 -->
+            <rect 
+              x="268" 
+              y="376" 
+              width="488" 
+              height="440" 
+              rx="44" 
+              ry="44" 
+              fill="#2A4B37" 
+            />
+
+            <!-- 3. Detalhe de lista / pauta sutil superior: linha de lista de compras gravada -->
+            <!-- Traço plano contínuo no tom marfim contábil com espessura de 34px -->
+            <path 
+              d="M348 480 H676" 
+              fill="none" 
+              stroke="#F7F5EF" 
+              stroke-width="34" 
+              stroke-linecap="round" 
+            />
+
+            <!-- 4. Marca de verificação (Check de item comprado): confiante, calmo, audível e legível a 24px -->
+            <!-- Ponto inicial (388, 626), vértice (472, 706), ponta ascendente (640, 552) -->
+            <path 
+              d="M388 626 L472 706 L640 552" 
+              fill="none" 
+              stroke="#F7F5EF" 
+              stroke-width="44" 
+              stroke-linecap="round" 
+              stroke-linejoin="round" 
+            />
+          </g>
+        </svg>

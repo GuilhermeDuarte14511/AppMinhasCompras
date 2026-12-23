@@ -64,7 +64,7 @@ class CheckoutFinanceSection extends StatelessWidget {
           key: const ValueKey('checkout_send_to_finance'),
           contentPadding: EdgeInsets.zero,
           value: sendToFinance,
-          onChanged: sources.isEmpty ? null : onSendChanged,
+          onChanged: sources.isEmpty && !sendToFinance ? null : onSendChanged,
           title: const Text('Lançar no Minhas Finanças'),
           subtitle: const Text(
             'Envia uma única vez após confirmar o fechamento.',
@@ -146,9 +146,10 @@ class CheckoutFinanceSection extends StatelessWidget {
       _fieldLabel(context, 'MEIO DE PAGAMENTO'),
       const SizedBox(height: 6),
       Semantics(
+        key: const ValueKey('checkout_payment_source'),
         label: 'Meio de pagamento',
         child: DropdownButtonFormField<String>(
-          key: const ValueKey('checkout_payment_source'),
+          key: ValueKey('checkout_payment_source-${selectedSource?.id}'),
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(fontFamily: 'MercadoPublicSans'),
@@ -204,9 +205,10 @@ class CheckoutFinanceSection extends StatelessWidget {
         _fieldLabel(context, 'CATEGORIA'),
         const SizedBox(height: 6),
         Semantics(
+          key: const ValueKey('checkout_finance_category'),
           label: 'Categoria',
           child: DropdownButtonFormField<String>(
-            key: const ValueKey('checkout_finance_category'),
+            key: ValueKey('checkout_finance_category-$selectedCategoryId'),
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(fontFamily: 'MercadoPublicSans'),

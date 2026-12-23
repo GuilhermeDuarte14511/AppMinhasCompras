@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'classifications.dart';
+import 'product_metadata.dart';
+export 'product_metadata.dart';
 import '../core/utils/id_utils.dart';
 import '../core/utils/text_utils.dart';
 
@@ -427,6 +429,8 @@ class CatalogProduct {
     this.usageCount = 1,
     required this.updatedAt,
     this.priceHistory = const [],
+    this.photo,
+    this.referencePrices = const [],
   });
 
   factory CatalogProduct.fromJson(Map<String, dynamic> json) {
@@ -448,14 +452,9 @@ class CatalogProduct {
           )
           .toList(growable: false);
     }
-    if (parsedHistory.isEmpty && (parsedUnitPrice ?? 0) > 0) {
-      parsedHistory = [
-        PriceHistoryEntry(price: parsedUnitPrice!, recordedAt: parsedUpdatedAt),
-      ];
-    }
-    final lastPrice = parsedHistory.isNotEmpty
-        ? parsedHistory.last.price
-        : parsedUnitPrice;
+    final lastPrice =
+        parsedUnitPrice ??
+        (parsedHistory.isNotEmpty ? parsedHistory.last.price : null);
     return CatalogProduct(
       id: (json['id'] as String?) ?? uniqueId(),
       name: (json['name'] as String?) ?? '',
@@ -465,6 +464,8 @@ class CatalogProduct {
       usageCount: (json['usageCount'] as num?)?.toInt() ?? 1,
       updatedAt: parsedUpdatedAt,
       priceHistory: parsedHistory,
+      photo: ProductPhoto.fromJson(json['photo']),
+      referencePrices: parseProductPriceReferences(json['referencePrices']),
     );
   }
 
@@ -476,6 +477,8 @@ class CatalogProduct {
   final int usageCount;
   final DateTime updatedAt;
   final List<PriceHistoryEntry> priceHistory;
+  final ProductPhoto? photo;
+  final List<ProductPriceReference> referencePrices;
 
   CatalogProduct copyWith({
     String? id,
@@ -486,6 +489,9 @@ class CatalogProduct {
     int? usageCount,
     DateTime? updatedAt,
     List<PriceHistoryEntry>? priceHistory,
+    ProductPhoto? photo,
+    bool clearPhoto = false,
+    List<ProductPriceReference>? referencePrices,
     bool clearBarcode = false,
   }) {
     return CatalogProduct(
@@ -497,6 +503,8 @@ class CatalogProduct {
       usageCount: usageCount ?? this.usageCount,
       updatedAt: updatedAt ?? this.updatedAt,
       priceHistory: priceHistory ?? this.priceHistory,
+      photo: clearPhoto ? null : (photo ?? this.photo),
+      referencePrices: referencePrices ?? this.referencePrices,
     );
   }
 
@@ -510,6 +518,10 @@ class CatalogProduct {
       'usageCount': usageCount,
       'updatedAt': updatedAt.toIso8601String(),
       'priceHistory': priceHistory.map((entry) => entry.toJson()).toList(),
+      'photo': photo?.toJson(),
+      'referencePrices': referencePrices
+          .map((entry) => entry.toJson())
+          .toList(),
     };
   }
 }
@@ -540,11 +552,6 @@ class ShoppingItem {
           .toList(growable: false);
     }
     final parsedUnitPrice = unitPrice is num ? unitPrice.toDouble() : 0.0;
-    if (parsedHistory.isEmpty && parsedUnitPrice > 0) {
-      parsedHistory = [
-        PriceHistoryEntry(price: parsedUnitPrice, recordedAt: DateTime.now()),
-      ];
-    }
 
     return ShoppingItem(
       id: (json['id'] as String?) ?? uniqueId(),
@@ -614,6 +621,8 @@ class ShoppingItemDraft {
     required this.category,
     this.barcode,
     this.isPurchased = false,
+    this.photo,
+    this.referencePrices = const [],
   });
 
   final String name;
@@ -622,6 +631,8 @@ class ShoppingItemDraft {
   final ShoppingCategory category;
   final String? barcode;
   final bool isPurchased;
+  final ProductPhoto? photo;
+  final List<ProductPriceReference> referencePrices;
 }
 
 enum ReplenishmentSuggestionSource {
@@ -815,12 +826,17 @@ class BackupExportResult {
 }
 
 class PriceHistoryEntry {
-  const PriceHistoryEntry({required this.price, required this.recordedAt});
+  const PriceHistoryEntry({
+    required this.price,
+    required this.recordedAt,
+    this.purchaseId,
+  });
 
   factory PriceHistoryEntry.fromJson(Map<String, dynamic> json) {
     final rawPrice = json['price'];
     return PriceHistoryEntry(
       price: rawPrice is num ? rawPrice.toDouble() : 0,
+      purchaseId: json['purchaseId'] as String?,
       recordedAt:
           DateTime.tryParse((json['recordedAt'] as String?) ?? '') ??
           DateTime.now(),
@@ -829,9 +845,14 @@ class PriceHistoryEntry {
 
   final double price;
   final DateTime recordedAt;
+  final String? purchaseId;
 
   Map<String, dynamic> toJson() {
-    return {'price': price, 'recordedAt': recordedAt.toIso8601String()};
+    return {
+      'price': price,
+      'recordedAt': recordedAt.toIso8601String(),
+      if (purchaseId != null) 'purchaseId': purchaseId,
+    };
   }
 }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../application/store_and_services.dart';
 import '../core/utils/format_utils.dart';
@@ -13,6 +14,8 @@ import 'theme/editorial_workspace_theme.dart';
 import 'theme/app_tokens.dart';
 import 'utils/app_modal.dart';
 import 'utils/app_toast.dart';
+
+part 'pantry_refined_widgets.dart';
 
 extension PantryStockStatusUi on PantryStockStatus {
   String get label {
@@ -41,9 +44,10 @@ extension PantryStockStatusUi on PantryStockStatus {
 }
 
 class PantryPage extends StatefulWidget {
-  const PantryPage({super.key, required this.store});
+  const PantryPage({super.key, required this.store, this.rootTab = false});
 
   final ShoppingListsStore store;
+  final bool rootTab;
 
   @override
   State<PantryPage> createState() => _PantryPageState();
@@ -238,10 +242,13 @@ class _PantryPageState extends State<PantryPage> {
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: editorialWorkspaceTheme(Theme.of(context)),
+      data: editorialWorkspaceTheme(Theme.of(context), refined: widget.rootTab),
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(title: const Text('Despensa')),
+          appBar: AppBar(
+            automaticallyImplyLeading: !widget.rootTab,
+            title: const Text('Despensa'),
+          ),
           body: SafeArea(
             child: AnimatedBuilder(
               animation: widget.store,
@@ -255,21 +262,11 @@ class _PantryPageState extends State<PantryPage> {
                       sliver: SliverToBoxAdapter(
                         child: Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 600),
+                            constraints: const BoxConstraints(maxWidth: 1080),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _PantryOverview(
-                                  items: items,
-                                  selectedStatus: _statusFilter,
-                                  onStatusSelected: (status) {
-                                    setState(() {
-                                      _statusFilter = _statusFilter == status
-                                          ? null
-                                          : status;
-                                    });
-                                  },
-                                ),
+                                _CompactPantryOverview(items),
                                 const SizedBox(height: AppTokens.spaceMd),
                                 TextField(
                                   controller: _searchController,
@@ -291,30 +288,11 @@ class _PantryPageState extends State<PantryPage> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      ChoiceChip(
-                                        label: const Text('Todos'),
-                                        selected: _statusFilter == null,
-                                        onSelected: (_) => setState(
-                                          () => _statusFilter = null,
-                                        ),
-                                      ),
-                                      for (final status
-                                          in PantryStockStatus.values) ...[
-                                        const SizedBox(width: 6),
-                                        ChoiceChip(
-                                          label: Text(status.label),
-                                          selected: _statusFilter == status,
-                                          onSelected: (_) => setState(
-                                            () => _statusFilter = status,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
+                                _PantryFilters(
+                                  items: items,
+                                  selected: _statusFilter,
+                                  onChanged: (status) =>
+                                      setState(() => _statusFilter = status),
                                 ),
                                 const SizedBox(height: 12),
                                 Align(
@@ -373,47 +351,12 @@ class _PantryPageState extends State<PantryPage> {
                             return Center(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxWidth: 600,
+                                  maxWidth: 1080,
                                 ),
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (index == 0 ||
-                                        visible[index - 1].status !=
-                                            item.status)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 20,
-                                          bottom: 8,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              item.status.icon,
-                                              size: 16,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                item.status.label,
-                                                style: Theme.of(
-                                                  context,
-                                                ).textTheme.titleMedium,
-                                              ),
-                                            ),
-                                            Text(
-                                              '${visible.where((entry) => entry.status == item.status).length} itens',
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
                                     _PantryItemRow(
                                       item: item,
                                       onStatusSelected: (status) =>
@@ -435,113 +378,6 @@ class _PantryPageState extends State<PantryPage> {
                 );
               },
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PantryOverview extends StatelessWidget {
-  const _PantryOverview({
-    required this.items,
-    required this.selectedStatus,
-    required this.onStatusSelected,
-  });
-
-  final List<PantryItem> items;
-  final PantryStockStatus? selectedStatus;
-  final ValueChanged<PantryStockStatus> onStatusSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        border: Border.all(color: colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('ESTADO DOS ALIMENTOS', style: textTheme.labelSmall),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (final status in PantryStockStatus.values)
-                Expanded(
-                  child: _PantryStatusMetric(
-                    status: status,
-                    count: items.where((item) => item.status == status).length,
-                    selected: selectedStatus == status,
-                    onTap: () => onStatusSelected(status),
-                  ),
-                ),
-            ],
-          ),
-          const Divider(height: 20),
-          Text(
-            'Atualize o estado antes da próxima compra.',
-            style: textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PantryStatusMetric extends StatelessWidget {
-  const _PantryStatusMetric({
-    required this.status,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final PantryStockStatus status;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${status.label}: $count',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(4),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppTokens.motionFast,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? colorScheme.primaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Column(
-            children: [
-              Text(
-                '$count',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              Text(
-                status.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -601,94 +437,7 @@ class _PantryItemRow extends StatelessWidget {
   final VoidCallback onRemove;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final details = [
-      item.category.label,
-      if ((item.unitPrice ?? 0) > 0) formatCurrency(item.unitPrice!),
-      if (item.lastPurchasedAt != null)
-        'Comprado em ${formatShortDate(item.lastPurchasedAt!)}',
-    ];
-    return Padding(
-      key: ValueKey('pantry_item_${item.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(details.join(' · '), style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Remover ${item.name} da despensa',
-                onPressed: onRemove,
-                icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerLow,
-              border: Border.all(color: colors.outlineVariant),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Wrap(
-              spacing: 3,
-              runSpacing: 3,
-              children: [
-                for (final status in PantryStockStatus.values)
-                  TextButton(
-                    key: ValueKey('pantry_status_${item.id}_${status.key}'),
-                    onLongPress: onStatusTap,
-                    onPressed: () => onStatusSelected(status),
-                    style: TextButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 9),
-                      backgroundColor: item.status == status
-                          ? colors.surfaceContainerLowest
-                          : Colors.transparent,
-                      foregroundColor: item.status == status
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                    ),
-                    child: Text(status.label),
-                  ),
-              ],
-            ),
-          ),
-          if (onAddToList != null) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: onAddToList,
-              icon: const Icon(Icons.playlist_add_rounded, size: 16),
-              label: const Text('Adicionar à lista'),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _CompactPantryRow(this);
 }
 
 class _PantryEmptyState extends StatelessWidget {

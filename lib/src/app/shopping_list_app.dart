@@ -24,7 +24,7 @@ import '../application/sync/snapshot_patch.dart';
 import '../application/sync_diagnostics.dart';
 import '../data/local/shared_prefs_sync_outbox_storage.dart';
 import '../data/local/storages.dart';
-import '../data/remote/cosmos_backend_product_lookup_service.dart';
+import '../data/remote/product_backend_lookup_service.dart';
 import '../data/remote/firebase_user_data_repository.dart';
 import '../data/remote/open_food_facts_product_lookup_service.dart';
 import '../data/remote/shared_lists_repository.dart';
@@ -43,14 +43,13 @@ import '../presentation/theme/app_tokens.dart';
 import '../presentation/utils/app_toast.dart';
 
 const Color _actionColor = Color(0xFF365943);
-const Color _actionForegroundColor = Color(0xFFFFFFFF);
 
 @visibleForTesting
 List<ProductLookupService> buildDefaultProductLookupServices() {
   return <ProductLookupService>[
-    CosmosBackendProductLookupService(),
-    const OpenProductsFactsProductLookupService(),
+    ProductBackendLookupService(),
     const OpenFoodFactsProductLookupService(),
+    const OpenProductsFactsProductLookupService(),
   ];
 }
 
@@ -1559,9 +1558,14 @@ class _ShoppingListAppState extends State<ShoppingListApp>
         elevation: AppTokens.cardElevation,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        color: const Color(0xFFF7F5EF),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppTokens.radiusXl)),
+        color: const Color(0xFFFFFEFA),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppTokens.radiusXl),
+          ),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.65),
+          ),
         ),
       ),
       appBarTheme: AppBarTheme(
@@ -1577,8 +1581,8 @@ class _ShoppingListAppState extends State<ShoppingListApp>
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: _actionColor,
-          foregroundColor: _actionForegroundColor,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, AppTokens.controlHeightLg),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           textStyle: textTheme.labelLarge,
@@ -1624,8 +1628,8 @@ class _ShoppingListAppState extends State<ShoppingListApp>
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: _actionColor,
-        foregroundColor: _actionForegroundColor,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusLg),
         ),
@@ -1778,7 +1782,7 @@ class _ShoppingListAppState extends State<ShoppingListApp>
         primaryContainer: Color(0xFF254632),
         secondary: Color(0xFFAFBBAE),
         secondaryContainer: Color(0xFF303D33),
-        tertiary: _actionColor,
+        tertiary: Color(0xFFA6D0B0),
         tertiaryContainer: Color(0xFF5A302C),
         appBarColor: Color(0xFF1D241F),
         error: Color(0xFFF0ABA1),
@@ -1811,9 +1815,14 @@ class _ShoppingListAppState extends State<ShoppingListApp>
         elevation: AppTokens.cardElevation,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        color: const Color(0xFF1D241F),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppTokens.radiusXl)),
+        color: const Color(0xFF252B22),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppTokens.radiusXl),
+          ),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
         ),
       ),
       appBarTheme: AppBarTheme(
@@ -1854,8 +1863,8 @@ class _ShoppingListAppState extends State<ShoppingListApp>
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: _actionColor,
-          foregroundColor: _actionForegroundColor,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, AppTokens.controlHeightLg),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           textStyle: textTheme.labelLarge,
@@ -1901,8 +1910,8 @@ class _ShoppingListAppState extends State<ShoppingListApp>
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: _actionColor,
-        foregroundColor: _actionForegroundColor,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusLg),
         ),
